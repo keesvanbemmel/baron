@@ -1,0 +1,9 @@
+// Bundles src/main.js (+ three.js) into a single self-contained index.html.
+import { build } from 'esbuild';
+import { readFileSync, writeFileSync } from 'node:fs';
+
+const out = await build({ entryPoints: ['src/main.js'], bundle: true, format: 'esm', minify: true, write: false, target: 'es2020' });
+const js = out.outputFiles[0].text.replace(/<\/script/g, '<\\/script');
+const html = readFileSync('src/template.html', 'utf8').replace('/*BUNDLE*/', () => js);
+writeFileSync('index.html', html);
+console.log(`index.html written (${(html.length / 1024).toFixed(0)} KB)`);
