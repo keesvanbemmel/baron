@@ -124,6 +124,13 @@ const texTile = (base, line, m) => canvasTex(256, (g, s) => {
 }, m);
 const texTileWarm = texTile(() => `rgb(${222 + rnd(-6, 6)},${196 + rnd(-6, 6)},${160 + rnd(-6, 6)})`, '#b9a58b', 1.2);
 const texTileGrey = texTile(() => `rgb(${150 + rnd(-6, 6)},${150 + rnd(-6, 6)},${148 + rnd(-6, 6)})`, '#8a8a88', 1.8);
+const texRect = (base, line, cols, rows, m, joint = 2) => canvasTex(256, (g, s) => {
+  g.fillStyle = line; g.fillRect(0, 0, s, s);
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { g.fillStyle = base(); g.fillRect(c * s / cols + joint, r * s / rows + joint, s / cols - 2 * joint, s / rows - 2 * joint); }
+}, m);
+const texFloorGrey = texRect(() => `rgb(${92 + rnd(-4, 4)},${94 + rnd(-4, 4)},${92 + rnd(-4, 4)})`, '#6f706d', 2, 2, 1.2, 1);
+const texWallWhite = texRect(() => `rgb(${238 + rnd(-3, 3)},${238 + rnd(-3, 3)},${235 + rnd(-3, 3)})`, '#cfcfcb', 2, 4, 1.2, 1);
+const texWallDark = texRect(() => `rgb(${98 + rnd(-4, 4)},${100 + rnd(-4, 4)},${97 + rnd(-4, 4)})`, '#7c7d7a', 2, 4, 1.2, 1);
 const texPaver = texTile(() => `rgb(${168 + rnd(-10, 10)},${160 + rnd(-10, 10)},${150 + rnd(-10, 10)})`, '#77736c', 1.2);
 const texGrass = canvasTex(256, (g, s) => {
   g.fillStyle = '#5d8a3a'; g.fillRect(0, 0, s, s);
@@ -177,6 +184,9 @@ const M = {
   beech: std({ color: 0x8f8650, roughness: 1 }),
   solar: std({ map: texSolar, roughness: 0.25, metalness: 0.4 }),
   concrete: std({ color: 0xa7a49d, roughness: 0.95 }),
+  floorGrey: std({ map: texFloorGrey, roughness: 0.6 }),
+  wallTileW: std({ map: texWallWhite, roughness: 0.55 }),
+  wallTileD: std({ map: texWallDark, roughness: 0.5 }),
   metal: std({ color: 0x9aa0a6, metalness: 0.6, roughness: 0.35 }),
   black: std({ color: 0x1d1f22, roughness: 0.5 }),
   white: std({ color: 0xf7f7f5, roughness: 0.35 }),
@@ -485,7 +495,7 @@ endExtra(_ex_lamp);
   floorRect(0, 2.67, 3.83, 6.41, B, M.tileGrey, lv);         // hall + stair foot
   floorRect(1.44, 2.67, 3.24, 3.83, B, M.tileGrey, lv);
   walkRects.push({ x0: 0, x1: IN_W, z0: 0, z1: IN_L, y: 0 });   // thresholds (walls still block)
-  floorRect(0, 1.10, 2.79, 3.70, B, M.tileWarm, lv);         // toilet
+  floorRect(0, 1.10, 2.79, 3.70, B, M.floorGrey, lv);        // toilet
   floorRect(1.44, 2.67, 2.79, 3.19, B, M.tileGrey, lv);      // meter cupboard
   floorRect(2.34, 5.63, IN_L, 11.63, B, M.oak, lv);          // bay window
   walkRects.push({ x0: -0.42, x1: 0.02, z0: 4.13, z1: 5.07, y: 0 }); // front door threshold
@@ -494,13 +504,13 @@ endExtra(_ex_lamp);
   walkRects.push({ x0: 2.59, x1: 5.37, z0: 10.15, z1: 10.7, y: 0 });
 
   // exterior wall openings
-  const oL = [{ a: 0.46, b: 1.33, lo: 0.6, hi: 2.4 }, { a: 4.13, b: 5.07, lo: 0, hi: 2.4 }, { a: 5.08, b: 6.07, lo: 0.1, hi: 2.4 }, { a: 8.86, b: 9.75, lo: 0.6, hi: 2.4 }];
+  const oL = [{ a: 0.46, b: 1.33, lo: 1.05, hi: 2.4 }, { a: 4.13, b: 5.07, lo: 0, hi: 2.4 }, { a: 5.08, b: 6.07, lo: 0.1, hi: 2.4 }, { a: 8.86, b: 9.75, lo: 0.6, hi: 2.4 }];
   const oR = [{ a: 0.50, b: 2.20, lo: 0, hi: 2.4 }, { a: 4.66, b: 5.54, lo: 0.6, hi: 2.4 }, { a: 8.00, b: 9.70, lo: 0, hi: 2.4 }];
   const oT = [{ a: 1.13, b: 2.01, lo: 0.6, hi: 2.4 }];
   const oB = [{ a: 0.69, b: 1.57, lo: 0.6, hi: 2.4 }, { a: 2.59, b: 5.37, lo: 0, hi: 2.6 }];
   exteriorShell(lv, B, H, oL, oR, oT, oB);
   // fills
-  windowFill('z', -0.3, 0.46, 1.33, 0.6, 2.4, lv);
+  windowFill('z', -0.3, 0.46, 1.33, 1.05, 2.4, lv);
   windowFill('z', -0.5, 5.08, 6.07, 0.1, 2.4, lv, { mullions: 1 });                // side light next to front door
   box(-0.56, -0.44, 0, 2.4, 4.07, 4.13, M.frame, lv); box(-0.56, -0.44, 2.33, 2.4, 4.07, 5.08, M.frame, lv);
   doorLeaf(-0.44, 4.13, 0.25, 0.94, B, lv, M.doorWood, 2.33);                    // front door, open inwards
@@ -590,10 +600,10 @@ function ceilingWithHole(lv, y0, y1, extra = []) {
   floorRect(0, 2.72, 0, 2.67, B, M.oak, lv);                 // bedroom 3
   floorRect(1.70, 2.72, 2.67, 3.70, B, M.oak, lv);
   floorRect(2.84, IN_W, 0, 3.70, B, M.oak, lv);              // bedroom 2
-  floorRect(0, 1.05, 2.79, 3.70, B, M.tileWarm, lv);         // toilet
+  floorRect(0, 1.05, 2.79, 3.70, B, M.floorGrey, lv);        // toilet
   floorRect(0, 3.87, 3.83, 5.30, B, M.oak, lv);              // landing
   floorRect(2.65, 3.87, 5.30, 6.40, B, M.oak, lv);
-  floorRect(3.98, IN_W, 3.83, 7.55, B, M.tileWarm, lv);      // bathroom
+  floorRect(3.98, IN_W, 3.83, 7.55, B, M.floorGrey, lv);     // bathroom (Mosa 60x60 mosgrijs)
   floorRect(0, IN_W, 6.54, IN_L, B, M.carpet, lv);           // bedroom 1
   floorRect(0, 3.87, 6.40, 6.54, B, M.oak, lv);
   floorRect(3.87, IN_W, 7.55, 7.66, B, M.carpet, lv, false);
@@ -624,7 +634,7 @@ function ceilingWithHole(lv, y0, y1, extra = []) {
   doorLeaf(0.95, 3.83, Math.PI / 2, 0.82, B, lv);
   doorLeaf(1.75, 3.70, -Math.PI / 2, 0.88, B, lv);
   doorLeaf(3.80, 3.70, -Math.PI / 2, 0.88, B, lv);
-  doorLeaf(3.98, 4.88, 0, 0.88, B, lv);
+  doorLeaf(3.87, 4.88, Math.PI, 0.88, B, lv);                      // bathroom door opens onto the landing
   doorLeaf(2.90, 6.54, Math.PI / 2, 0.93, B, lv);
   // railings around the stair hole
   railing(lv, B, [[0.85, 5.30], [1.81, 5.30]]);
@@ -909,14 +919,18 @@ F.island = (w, d) => { const g = new THREE.Group(); bx(g, w, 0.88, d - 0.2, 0, 0
   for (let i = 0; i < 2; i++) { const s = new THREE.Group(); cyl(s, 0.17, 0.05, 0, 0.62, 0, C(0x9a7350)); cyl(s, 0.02, 0.62, 0, 0, 0, M.black, 6); s.position.set(-w / 4 + i * w / 2, 0, d / 2 + 0.3); g.add(s); }
   const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), C(0xffffff, 0.3)); bowl.rotation.x = Math.PI; bowl.position.set(0, 1.04, -0.05); g.add(bowl);
   return g; };
-F.toilet = () => { const g = new THREE.Group(); bx(g, 0.36, 0.38, 0.14, 0, 0.42, -0.25, M.porcelain);
-  const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.15, 0.4, 16), M.porcelain); bowl.scale.z = 1.4; bowl.position.set(0, 0.2, 0.02); bowl.castShadow = true; g.add(bowl);
-  bx(g, 0.38, 0.03, 0.5, 0, 0.4, 0.02, M.porcelain); return g; };
+F.toilet = () => { const g = new THREE.Group();   // wall-hung, flush plate on the wall
+  const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 0.26, 18), M.porcelain); bowl.scale.z = 1.45; bowl.position.set(0, 0.29, 0.0); bowl.castShadow = true; g.add(bowl);
+  bx(g, 0.36, 0.06, 0.2, 0, 0.16, -0.2, M.porcelain); bx(g, 0.37, 0.03, 0.52, 0, 0.42, 0.0, M.porcelain);
+  bx(g, 0.16, 0.24, 0.01, 0, 1.0, -0.3, C(0xc9ccd0, 0.3, 0.7)); return g; };
 F.basin = (w = 0.45, d = 0.3) => { const g = new THREE.Group(); bx(g, w, 0.14, d, 0, 0.72, 0, M.porcelain); cyl(g, 0.012, 0.14, 0, 0.86, -d / 2 + 0.05, M.metal, 8);
   bx(g, w, 0.6, 0.02, 0, 1.05, -d / 2, C(0xdde7ea, 0.05, 0.5)); return g; };
-F.vanity = (w) => { const g = new THREE.Group(); bx(g, w, 0.45, 0.48, 0, 0.4, 0, C(0x8a6a48, 0.5)); bx(g, w, 0.06, 0.5, 0, 0.85, 0, M.porcelain);
-  for (const s of w > 1 ? [-0.3, 0.3] : [0]) { bx(g, 0.4, 0.01, 0.3, s * w, 0.91, 0.02, C(0xe6e6e6, 0.2)); cyl(g, 0.012, 0.18, s * w, 0.91, -0.18, M.metal, 8); }
-  bx(g, w, 0.8, 0.02, 0, 1.15, -0.25, C(0xdde7ea, 0.05, 0.6)); return g; };
+F.vanity = (w) => { const g = new THREE.Group(), oak = C(0x9b7451, 0.6);
+  bx(g, w, 0.5, 0.45, 0, 0.35, 0.0, oak); bx(g, w - 0.02, 0.004, 0.004, 0, 0.6, 0.226, C(0x5d4632)); bx(g, 0.004, 0.5, 0.004, 0, 0.35, 0.226, C(0x5d4632));
+  for (const sx of [-1, 1]) bx(g, 0.18, 0.012, 0.012, sx * w / 4, 0.75, 0.232, M.metal), bx(g, 0.18, 0.012, 0.012, sx * w / 4, 0.5, 0.232, M.metal);
+  bx(g, w, 0.12, 0.47, 0, 0.85, 0.0, M.porcelain);
+  for (const sx of w > 1 ? [-1, 1] : [0]) { bx(g, 0.42, 0.01, 0.3, sx * w / 4, 0.965, 0.04, C(0xe9eef0, 0.15)); cyl(g, 0.014, 0.2, sx * w / 4, 0.97, -0.17, M.metal, 10); bx(g, 0.02, 0.02, 0.12, sx * w / 4, 1.15, -0.12, M.metal); }
+  bx(g, w, 0.6, 0.02, 0, 1.2, -0.24, C(0xdde7ea, 0.05, 0.7)); return g; };
 F.bath = (w = 1.8, d = 0.8) => { const g = new THREE.Group(); bx(g, w, 0.55, d, 0, 0, 0, M.porcelain);
   bx(g, w - 0.16, 0.02, d - 0.16, 0, 0.54, 0, C(0xcfe3ea, 0.1)); cyl(g, 0.015, 0.2, w / 2 - 0.15, 0.55, 0, M.metal, 8); return g; };
 F.shower = (w, d) => { const g = new THREE.Group(); bx(g, w, 0.03, d, 0, 0, 0, C(0xe6e6e6, 0.3));
@@ -934,6 +948,8 @@ F.storage = (w = 1.8) => { const g = new THREE.Group(); for (let s = 0; s < 4; s
 F.dresser = (w = 1.2, mirror = true) => { const g = new THREE.Group(); bx(g, w, 0.85, 0.45, 0, 0, 0, C(0xe9e3d8, 0.5));
   for (let i = 0; i < 3; i++) bx(g, w - 0.06, 0.005, 0.005, 0, 0.27 * (i + 1), 0.226, C(0x9a958c));
   if (mirror) bx(g, 0.6, 0.8, 0.02, 0, 1.2, -0.2, C(0xdde7ea, 0.05, 0.6)); return g; };
+F.barStool = () => { const g = new THREE.Group(); cyl(g, 0.2, 0.02, 0, 0, 0, M.metal, 16); cyl(g, 0.025, 0.62, 0, 0.02, 0, M.metal, 8);
+  cyl(g, 0.19, 0.06, 0, 0.64, 0, C(0x4a4a4a, 0.6), 18); bx(g, 0.34, 0.25, 0.04, 0, 0.7, -0.17, C(0x4a4a4a, 0.6)); return g; };
 F.radiator = (w = 1.0) => { const g = new THREE.Group(); bx(g, w, 0.5, 0.08, 0, 0.15, 0, M.white); return g; };
 
 function place(obj, x, z, rot, lvl, collide = true, yOff = 0) {
@@ -951,9 +967,61 @@ const R = { S: 0, N: Math.PI, E: Math.PI / 2, W: -Math.PI / 2 }; // facing +z, -
 
 const _ex_fur = beginExtra();
 // ---- ground floor
-place(F.kitchenRun(2.5), 0.31, 1.38, R.E, 0);                     // along the left wall (back to the wall)
-place(F.island(1.45, 0.9), 2.25, 1.85, R.W, 0);                  // island against the toilet wall, stools to the kitchen side
-place(F.diningTable(1.8, 0.9, 3, 1), 4.1, 1.35, R.S, 0);
+// Kitchen — Van Wanrooij order 77568 (Huyscollectie X-BU): white high-gloss handleless fronts,
+// ceramic worktop 'Ombra' 6 cm, worktop height 95 cm, plinth 12.2 cm stainless look.
+{
+  const kW = C(0xf3f3f0, 0.15), kTop = C(0x3e3b38, 0.4), steel = C(0xb9bdc1, 0.3, 0.7), blackGlass = C(0x0f1113, 0.08, 0.3), gap = C(0x8d8d8a, 0.5);
+  const K = (x0, x1, y0, y1, z0, z1, m, collide = true) => box(x0, x1, y0, y1, z0, z1, m, 0, { collide });
+  // ---- island 3076 x 976, 1422 from the garden-door wall, cabinets on the gable side, seating overhang towards the hall
+  const ix0 = 1.502, ix1 = 4.578, iz0 = 0.87, iz1 = 1.846, cz = 1.47, P = 0.038;
+  K(ix0 + P, ix1 - P, 0, 0.122, iz0 + 0.06, cz - 0.02, steel, false);                 // plinth
+  K(ix0 + P, ix1 - P, 0.122, 0.89, iz0, cz, kW);                                    // cabinets (fronts face the gable wall)
+  K(ix0, ix0 + P, 0, 0.89, iz0, iz1, kW); K(ix1 - P, ix1, 0, 0.89, iz0, iz1, kW);     // 38 mm side panels
+  K(ix0, ix1, 0.89, 0.95, iz0, iz1, kTop);                                           // ceramic worktop
+  const fz = iz0 - 0.003;
+  for (let i = 0; i <= 5; i++) { const x = ix0 + P + i * 0.6; K(x - 0.002, x + 0.002, 0.122, 0.89, fz, iz0, gap, false); }
+  // modules from the front end: 2 x hob drawers, drawers, dishwasher, sink unit (doors)
+  for (const m of [0, 1, 2]) for (const y of [0.37, 0.63]) K(ix0 + P + m * 0.6, ix0 + P + (m + 1) * 0.6, y - 0.002, y + 0.002, fz, iz0, gap, false);
+  // gas hob, 5 burners (90 cm), centred over the two front modules
+  const hx = ix0 + P + 0.6;
+  K(hx - 0.45, hx + 0.45, 0.95, 0.956, 0.95, 1.47, blackGlass, false);
+  for (const [bx_, bz_, r] of [[hx + 0.3, 1.21, 0.075], [hx - 0.04, 1.08, 0.05], [hx - 0.04, 1.34, 0.05], [hx - 0.32, 1.08, 0.05], [hx - 0.32, 1.34, 0.05]]) {
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.025, 20), C(0x2a2a2a, 0.4, 0.6)); b.position.set(bx_, 0.97, bz_); levelGroups[0].add(b);
+    const grate = new THREE.Mesh(new THREE.TorusGeometry(r + 0.03, 0.006, 6, 20), C(0x222222, 0.5, 0.4)); grate.rotation.x = Math.PI / 2; grate.position.set(bx_, 0.99, bz_); levelGroups[0].add(grate);
+  }
+  for (let i = 0; i < 5; i++) { const k = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.03, 12), steel); k.position.set(hx - 0.2 + i * 0.1, 0.97, 0.985); levelGroups[0].add(k); }
+  // stainless inset sink + Quooker tap, at the garden end
+  const sx = ix1 - P - 0.6;
+  K(sx - 0.26, sx + 0.26, 0.951, 0.953, 0.96, 1.40, steel, false);
+  K(sx - 0.24, sx + 0.24, 0.948, 0.952, 0.98, 1.38, C(0x7d8287, 0.25, 0.8), false);
+  { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.36, 12), steel); t.position.set(sx, 1.13, 1.43); levelGroups[0].add(t);
+    const sp = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.014, 8, 16, Math.PI), steel); sp.rotation.y = Math.PI / 2; sp.position.set(sx, 1.31, 1.33); levelGroups[0].add(sp); }
+  // ceiling extractor unit 100 cm (Siemens plafondunit) above the hob
+  K(hx - 0.5, hx + 0.5, CEIL - 0.04, CEIL - 0.001, 0.96, 1.46, C(0xe9e9e6, 0.3, 0.2), false);
+  // bar stools on the overhang
+  for (const x of [2.35, 3.05, 3.75]) place(F.barStool(), x, 2.08, Math.PI, 0);
+  // ---- run along the street-side wall (from the gable): filler 158, low unit 1200 under the window, oven column 600,
+  //      filler 32, fridge-freezer column 600, filler 100. Tall units 2.09 m.
+  const d = 0.6, fx = d + 0.003, z = [0, 0.158, 1.358, 1.958, 1.99, 2.59, 2.67];
+  K(0, d, 0, 0.89, z[0], z[1], kW);
+  K(0.02, d - 0.04, 0, 0.122, z[1], z[2], steel, false); K(0, d, 0.122, 0.89, z[1], z[2], kW);
+  K(0, d + 0.02, 0.89, 0.95, z[0], z[2], kTop);
+  for (const zz of [z[1], z[1] + 0.6, z[2]]) K(d, fx, 0.122, 0.89, zz - 0.002, zz + 0.002, gap, false);
+  K(d, fx, 0.505, 0.509, z[1], z[2], gap, false);
+  // oven column: drawer, oven (60), combi-oven (45), top door
+  K(0, d, 0, 2.09, z[2], z[3], kW);
+  K(d, fx + 0.002, 0.65, 1.25, z[2] + 0.02, z[3] - 0.02, blackGlass, false);
+  K(d, fx + 0.002, 1.27, 1.70, z[2] + 0.02, z[3] - 0.02, blackGlass, false);
+  K(d + 0.002, d + 0.03, 1.19, 1.205, z[2] + 0.08, z[3] - 0.08, steel, false); K(d + 0.002, d + 0.03, 1.64, 1.655, z[2] + 0.08, z[3] - 0.08, steel, false);
+  for (const y of [0.65, 1.70]) K(d, fx, y - 0.002, y + 0.002, z[2], z[3], gap, false);
+  K(0, d, 0, 2.09, z[3], z[4], kW);
+  // fridge-freezer column (koel/vries), split at 0.91 m
+  K(0, d, 0, 2.09, z[4], z[5], kW); K(d, fx, 0.91, 0.914, z[4], z[5], gap, false);
+  K(0, d, 0, 2.09, z[5], z[6], kW);
+  K(d, fx, 0, 0.122, z[2], z[6], steel, false);
+  for (const zz of [z[3], z[4], z[5]]) K(d, fx, 0.122, 2.09, zz - 0.002, zz + 0.002, gap, false);
+}
+
 place(F.toilet(), 0.70, 3.08, R.S, 0);
 place(F.basin(0.36, 0.25), 0.16, 3.42, R.E, 0);
 place(F.storage(1.0), 2.05, 2.99, R.S, 0);
@@ -971,10 +1039,8 @@ place(F.sideboard(1.6), 5.75, 3.6, R.W, 0);
 place(F.plant(1.4), 5.65, 7.2, 0, 0);
 place(F.plant(1.0), 0.35, 6.9, 0, 0);
 place(F.plant(1.6), 5.55, 10.0, 0, 0);
-place(F.armchair(0x8f6f52), 4.7, 5.6, -Math.PI * 0.8, 0);
-place(F.floorLamp(), 5.5, 6.2, 0, 0);
-place(F.rug(1.8, 1.4, 0x9c8f7c), 4.6, 5.3, 0, 0, false);
-place(F.plant(1.2), 3.25, 3.0, 0, 0);
+place(F.diningTable(1.8, 0.9, 3, 0), 4.55, 3.85, R.S, 0);         // dining table (moved out of the kitchen for the island)
+place(F.plant(1.2), 5.6, 6.15, 0, 0);
 
 // ---- first floor
 place(F.bed(0.9, 2.0, 0x7aa3c9), 0.5, 1.5, R.S, 1);               // bedroom 3: single bed along left wall
@@ -986,12 +1052,22 @@ place(F.nightstand(), 3.1, 0.55, R.E, 1); place(F.nightstand(), 3.1, 2.65, R.E, 
 place(F.wardrobe(1.6, 0.6), 5.1, 3.38, R.N, 1);
 place(F.toilet(), 0.62, 3.08, R.S, 1);
 place(F.basin(0.36, 0.25), 0.16, 3.42, R.E, 1);
-place(F.bath(1.75, 0.8), 4.99, 4.25, R.S, 1);                      // bathroom
-place(F.vanity(1.2), 5.0, 6.15, R.N, 1);
-box(4.55, IN_W, L1, L1 + 2.0, 6.40, 6.48, M.tileWarm, 1, { collide: true }); // shower partition behind the vanity
-place(F.shower(1.0, 0.95), 5.48, 7.03, R.S, 1, false);
-colliders.push({ x0: 4.95, x1: 4.99, z0: 6.5, z1: 7.3, y0: L1, y1: L1 + 2, lvl: 1 });
-place(F.towelRad(1.2), 4.02, 6.9, R.E, 1);
+// Bathroom — Van Wanrooij order 77569 (drawing 'Badkamer Type C', 1990 x 3745):
+// bath 180x80 against the bedroom-2 wall with a 19 cm tiled ledge, double Subway 2.0 basin 130x47 on an oak 4-drawer
+// cabinet hung on a full-height dividing wall, walk-in shower (95 cm deep) behind it, towel radiator.
+place(F.bath(1.8, 0.8), 5.10, 4.23, R.S, 1);
+box(3.98, 4.20, L1, L1 + 0.55, 3.83, 4.63, M.wallTileW, 1, { collide: true });          // ledge level with the bath rim
+box(3.98, 6.0, L1, L1 + 0.55, 4.60, 4.63, M.wallTileW, 1);                                // tiled bath front
+place(F.vanity(1.3), 5.35, 6.215, R.N, 1);
+// shower: drain gutter along the outside wall, rail shower with the head at 2.15 m, thermostat at 1.05 m
+box(5.84, 5.92, L1 + 0.001, L1 + 0.004, 6.68, 7.48, C(0x9aa0a6, 0.3, 0.8), 1, { cast: false });
+{ const steel = C(0xc9ccd0, 0.25, 0.85);
+  box(5.975, 5.99, L1 + 0.9, L1 + 2.2, 7.27, 7.29, steel, 1);
+  const head = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.02, 24), steel); head.position.set(5.82, L1 + 2.15, 7.28); levelGroups[1].add(head);
+  box(5.82, 5.99, L1 + 2.17, L1 + 2.19, 7.27, 7.29, steel, 1);
+  box(5.95, 5.99, L1 + 1.0, L1 + 1.1, 6.95, 7.12, steel, 1); }
+place(F.towelRad(1.2), 4.03, 7.2, R.E, 1);
+
 place(F.bed(1.8, 2.1, 0xe7ddd0), 1.1, 8.05, R.E, 1);               // bedroom 1: head against left wall
 place(F.nightstand(), 0.25, 6.85, R.E, 1); place(F.nightstand(), 0.25, 9.25, R.E, 1);
 place(F.rug(2.4, 1.6, 0x9eaeb8), 1.9, 8.05, 0, 1, false);
@@ -1076,6 +1152,27 @@ const _ex_car = beginExtra();
   }
 endExtra(_ex_car);
 
+}
+
+// ================================================================= FIXED FINISHES: bathroom dividing wall, wall tiles
+{
+  const B = L1, T = 0.012;
+  // full-height dividing wall (150 mm) between washbasins and walk-in shower: white on the basin side, dark in the shower
+  box(4.60, IN_W, B, B + CEIL, 6.45, 6.60, [M.wallTileW, M.wallTileW, M.wallTileW, M.wallTileW, M.wallTileD, M.wallTileW], 1, { collide: true });
+  // bathroom: white matt 30x60 to the ceiling, dark tiles in the shower zone (z > 6.60)
+  wall('z', IN_W - T, IN_W, 3.83, 6.60, B, CEIL, [{ a: 4.66, b: 5.54, lo: 1.1, hi: 2.45 }], M.wallTileW, 1, false);
+  wall('z', IN_W - T, IN_W, 6.60, 7.55, B, CEIL, [], M.wallTileD, 1, false);
+  wall('z', 3.98, 3.98 + T, 3.83, 6.60, B, CEIL, [{ a: 4.88, b: 5.78, lo: 0, hi: 2.3 }], M.wallTileW, 1, false);
+  wall('z', 3.98, 3.98 + T, 6.60, 7.55, B, CEIL, [], M.wallTileD, 1, false);
+  wall('x', 3.83, 3.83 + T, 3.98, IN_W, B, CEIL, [], M.wallTileW, 1, false);
+  wall('x', 7.55 - T, 7.55, 3.98, IN_W, B, CEIL, [], M.wallTileD, 1, false);
+  // toilets (both floors): white wall tiles to 1.50 m
+  for (const [lv, x1, base, door] of [[0, 1.10, L0, [0.15, 0.95]], [1, 1.05, L1, [0.10, 0.95]]]) {
+    wall('z', 0, T, 2.79, 3.70, base, 1.5, [], M.wallTileW, lv, false);
+    wall('z', x1 - T, x1, 2.79, 3.70, base, 1.5, [], M.wallTileW, lv, false);
+    wall('x', 2.79, 2.79 + T, 0, x1, base, 1.5, [], M.wallTileW, lv, false);
+    wall('x', 3.70 - T, 3.70, 0, x1, base, 1.5, [{ a: door[0], b: door[1], lo: 0, hi: 2.3 }], M.wallTileW, lv, false);
+  }
 }
 
 // ---------------------------------------------------------------- lights
