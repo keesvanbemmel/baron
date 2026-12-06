@@ -208,6 +208,13 @@ const segColliders = []; // {ax,az,bx,bz,y0,y1}
 const walkRects = [];   // {x0,x1,z0,z1,y}
 const rooms = [];       // {name,lvl,rects:[[x0,x1,z0,z1]]}
 
+// "extras" = everything that is not the building or the plot (furniture, trees, car, planters, neighbour...).
+// Objects and colliders created between beginExtra() and endExtra() are tagged so they can be toggled.
+function beginExtra() { const seen = new Set(); scene.traverse(o => seen.add(o)); return { seen, c: colliders.length }; }
+function endExtra(t) { scene.traverse(o => { if (!t.seen.has(o)) o.userData.extra = true; }); for (let i = t.c; i < colliders.length; i++) colliders[i].extra = true; }
+let showExtras = true;
+function setExtras(v) { showExtras = v; scene.traverse(o => { if (o.userData.extra) o.visible = v; }); }
+
 function box(x0, x1, y0, y1, z0, z1, mat, lvl, opt = {}) {
   const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0);
   g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
@@ -376,6 +383,7 @@ const GROUND = -0.15;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.16), new THREE.MeshStandardMaterial({ map: t }));
     m.position.set(-0.6, 1.55, 3.92); m.rotation.y = -Math.PI / 2; levelGroups[0].add(m);
   }
+const _ex_pl = beginExtra();
   // white square planters in the gravel (as on the photos) and a flag pole at the corner
   const planter = (x, z, w = 0.75) => {
     box(x - w / 2, x + w / 2, GROUND, GROUND + 0.55, z - w / 2, z + w / 2, M.white, -1, { collide: true });
@@ -385,6 +393,7 @@ const GROUND = -0.15;
   planter(-1.45, 3.4, 0.55); planter(-1.45, 6.6, 0.55); planter(-1.55, 9.6); planter(-1.4, 12.2); planter(1.4, 12.9); planter(4.8, 13.3);
   { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 7, 10), M.white); pole.position.set(-2.1, GROUND + 3.5, 13.4); pole.castShadow = true; site.add(pole);
     colliders.push({ x0: -2.2, x1: -2.0, z0: 13.3, z1: 13.5, y0: GROUND, y1: 7, lvl: -1 }); }
+endExtra(_ex_pl);
   // wooden fence with gate in line with the north gable, closing off the back garden
   {
     const fz = ZO1 + 0.05, x0 = XO1, gate0 = 6.6, gate1 = 7.55;
@@ -401,6 +410,7 @@ const GROUND = -0.15;
   flat(6.42, 10.0, 0.6, ZO1, M.paver, GROUND + 0.04, true);
   // plinth around the house
   box(XO0 - 0.02, XO1 + 0.02, GROUND, -0.03, ZO0 - 0.02, ZO1 + 0.02, M.plinth, -1, { cast: false });
+const _ex_tr = beginExtra();
   // trees
   const tree = (x, z, h, r) => {
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, h * 0.55, 8), C(0x5b4330));
@@ -432,8 +442,10 @@ const GROUND = -0.15;
     for (const [x, z] of [[-0.28, -0.85], [0.28, -0.85], [-0.28, 0.85], [0.28, 0.85]]) box(x - 0.03, x + 0.03, 0, 0.25, z - 0.03, z + 0.03, M.metal, -1, { parent: g });
     g.position.set(x, GROUND + 0.04, z); site.add(g); };
   lounger(8.6, 7.0); lounger(9.4, 7.0);
+endExtra(_ex_tr);
 
   // ---------------- surroundings: neighbour no. 3, streets, lamp post
+const _ex_nb = beginExtra();
   {
     const nx0 = -0.42, nx1 = 7.9, nz0 = -12.6, nz1 = -4.95, eave = 5.5, ridge = 9.6;
     box(nx0, nx1, GROUND, eave, nz0, nz1, M.cladding, -1, { collide: true });
@@ -447,6 +459,7 @@ const GROUND = -0.15;
     box(nx0 - 0.25, nx0 - 0.04, 2.45, 2.55, -8.4, -7.2, M.trim, -1);
     box(3.5, 4.0, ridge - 1, ridge + 0.6, -9.6, -9.0, M.cladding, -1);
   }
+endExtra(_ex_nb);
   // Marie Baronstraat (east): pavement + brick-paved parking + asphalt road; Bernard Leenestraat (north): red brick road
   flat(-4.6, leftEdgeX, -40, 15.3, M.tileGrey, GROUND - 0.005);
   flat(-9.3, -4.6, -40, 15.3, M.paver, GROUND - 0.005);
@@ -455,8 +468,10 @@ const GROUND = -0.15;
   flat(-9.3, 40, 17.0, 22.5, M.redRoad, GROUND - 0.005);
   flat(-4.6, 40, 15.3, 17.0, M.tileGrey, GROUND - 0.005);
   for (let z = -36; z < 14; z += 2.5) box(-9.3, -4.6, GROUND - 0.004, GROUND - 0.0035, z - 0.04, z + 0.04, M.white, -1, { cast: false }); // parking bay lines
+const _ex_lamp = beginExtra();
   { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 6, 10), C(0x5c6166, 0.5, 0.5)); pole.position.set(-3.6, GROUND + 3, 2.4); pole.castShadow = true; site.add(pole);
     box(-3.85, -3.25, GROUND + 5.9, GROUND + 6.0, 2.3, 2.5, C(0x5c6166, 0.5, 0.5), -1); }
+endExtra(_ex_lamp);
 }
 
 // ================================================================= GROUND FLOOR (level 0)
@@ -934,6 +949,7 @@ function place(obj, x, z, rot, lvl, collide = true, yOff = 0) {
 }
 const R = { S: 0, N: Math.PI, E: Math.PI / 2, W: -Math.PI / 2 }; // facing +z, -z, +x, -x
 
+const _ex_fur = beginExtra();
 // ---- ground floor
 place(F.kitchenRun(2.5), 0.31, 1.38, R.E, 0);                     // along the left wall (back to the wall)
 place(F.island(1.45, 0.9), 2.25, 1.85, R.W, 0);                  // island against the toilet wall, stools to the kitchen side
@@ -993,6 +1009,7 @@ place(F.storage(1.8), 1.05, 8.6, R.E, 2);
 place(F.desk(1.4, 0.7), 3.0, 0.4, R.S, 2);
 place(F.sofa(1.8, 0.85, 0x8a7a6a), 3.0, 7.0, R.N, 2);
 place(F.rug(2.0, 1.4, 0xc4a77d), 3.0, 6.3, 0, 2, false);
+endExtra(_ex_fur);
 
 // ================================================================= GARAGE + DRIVEWAY (after the furniture helpers)
 {
@@ -1026,6 +1043,7 @@ place(F.rug(2.0, 1.4, 0xc4a77d), 3.0, 6.3, 0, 2, false);
     const trim = (x0, x1, z0, z1) => box(x0, x1, GROUND + 2.6, top, z0, z1, M.trim, rl);
     trim(gx0 - 0.08, gx0 - 0.03, gz0 - 0.08, ZO0); trim(gx1 + 0.03, gx1 + 0.08, gz0 - 0.08, gz1 + 0.08);
     trim(gx0 - 0.08, gx1 + 0.08, gz0 - 0.08, gz0 - 0.03); trim(XO1, gx1 + 0.08, gz1 + 0.03, gz1 + 0.08);
+const _ex_gi = beginExtra();
     // inside: workbench, shelving, bikes
     const gi = new THREE.Group();
     bx(gi, 1.8, 0.05, 0.65, 0, 0.9, 0, C(0xb08a5c)); bx(gi, 1.8, 0.9, 0.05, 0, 0, -0.3, C(0x6d6d6d)); bx(gi, 1.6, 0.6, 0.02, 0, 1.1, -0.31, C(0x9d8f7e));
@@ -1039,10 +1057,12 @@ place(F.rug(2.0, 1.4, 0xc4a77d), 3.0, 6.3, 0, 2, false);
       g.position.set(x, GROUND + 0.05, z); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); levelGroups[lv].add(g);
       colliders.push({ x0: x - 0.85, x1: x + 0.85, z0: z - 0.15, z1: z + 0.15, y0: GROUND, y1: 1, lvl: 0 }); };
     bike(7.0, -1.0, 0x2a6f97); bike(7.0, -1.45, 0xb83b3b);
+endExtra(_ex_gi);
     room('Garage', 0, [[gx0, gx1, gz0, ZO0], [XO1, gx1, ZO0, gz1]], [5.5, -3.0]);
   }
   // driveway to the garage with a parked car (red, as in the photo)
   flat(leftEdgeX - 1.6, 2.23, -4.91, ZO0, M.paver, GROUND + 0.04);
+const _ex_car = beginExtra();
   {
     const car = new THREE.Group(), red = C(0xb3202a, 0.35, 0.2), glassD = C(0x1c2630, 0.1, 0.3);
     bx(car, 3.6, 0.62, 1.66, 0, 0.28, 0, red);
@@ -1054,6 +1074,7 @@ place(F.rug(2.0, 1.4, 0xc4a77d), 3.0, 6.3, 0, 2, false);
     car.position.set(-0.15, GROUND + 0.04, -2.7); site.add(car);
     colliders.push({ x0: -1.95, x1: 1.65, z0: -3.55, z1: -1.85, y0: GROUND, y1: 1.5, lvl: -1 });
   }
+endExtra(_ex_car);
 
 }
 
@@ -1082,7 +1103,7 @@ const keys = {};
 const ui = {
   mode: document.getElementById('mode'), levels: [...document.querySelectorAll('[data-level]')],
   info: document.getElementById('info'), help: document.getElementById('help'), mini: document.getElementById('minimap'),
-  labels: document.getElementById('labels'), overlay: document.getElementById('overlay'),
+  labels: document.getElementById('labels'), extras: document.getElementById('extras'), overlay: document.getElementById('overlay'),
   panel: document.getElementById('panel'), collapse: document.getElementById('collapse'), joy: document.getElementById('joy'),
 };
 
@@ -1120,6 +1141,7 @@ ui.levels.forEach(b => b.onclick = () => {
   const spots = { 0: [3.5, 4.5, L0], 1: [1.5, 4.5, L1], 2: [3.0, 4.5, L2], 3: [-2.2, 4.6, GROUND + 0.04] };
   const [x, z, y] = spots[l]; Object.assign(player, { x, z, feet: y, vy: 0 });
 });
+ui.extras.onchange = () => setExtras(ui.extras.checked);
 ui.labels.onchange = () => scene.traverse(o => { if (o.userData.isLabel) o.visible = ui.labels.checked; });
 ui.overlay.onclick = () => plc.lock();
 plc.addEventListener('lock', () => { ui.overlay.style.display = 'none'; });
@@ -1169,6 +1191,7 @@ function groundAt(x, z, feet) {
 function blocked(x, z, feet) {
   const lo = feet + 0.06, hi = feet + 1.8;
   for (const c of colliders) {
+    if (c.extra && !showExtras) continue;
     if (c.y1 <= lo || c.y0 >= hi) continue;
     if (x + RADIUS > c.x0 && x - RADIUS < c.x1 && z + RADIUS > c.z0 && z - RADIUS < c.z1) return true;
   }
@@ -1229,7 +1252,7 @@ function drawMini(lvlShown) {
   mm.strokeStyle = '#d2402e'; mm.lineWidth = 1.5; mm.stroke();
   mm.fillStyle = '#efe9de'; mm.fillRect(...P(XO0, ZO0), (XO1 - XO0) * s, (ZO1 - ZO0) * s);
   mm.fillStyle = '#333';
-  for (const c of colliders) if (c.lvl === lvlShown && c.y1 - c.y0 > 1.0) { const [a, b] = P(c.x0, c.z0); mm.fillRect(a, b, Math.max(1, (c.x1 - c.x0) * s), Math.max(1, (c.z1 - c.z0) * s)); }
+  for (const c of colliders) if (c.lvl === lvlShown && c.y1 - c.y0 > 1.0 && (showExtras || !c.extra)) { const [a, b] = P(c.x0, c.z0); mm.fillRect(a, b, Math.max(1, (c.x1 - c.x0) * s), Math.max(1, (c.z1 - c.z0) * s)); }
   // north arrow (north = +z: the bay-window gable faces Bernard Leenestraat)
   { const cx = ui.mini.width - 26, cy = 30; mm.fillStyle = '#fff'; mm.beginPath(); mm.moveTo(cx, cy + 14); mm.lineTo(cx - 7, cy - 6); mm.lineTo(cx + 7, cy - 6); mm.closePath(); mm.fill();
     mm.font = 'bold 14px system-ui'; mm.textAlign = 'center'; mm.fillText('N', cx, cy + 32); mm.textAlign = 'left'; }
