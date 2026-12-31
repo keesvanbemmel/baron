@@ -277,6 +277,7 @@ export function createRealism({ renderer, scene, camera, sun, hemi, roomLights, 
         if (!maps.has(m.map)) maps.set(m.map, reliefMaps(m.map, ...MAPPED[name]));
         const r = maps.get(m.map); c.normalMap = r.normal; c.roughnessMap = r.rough;
         p = { s: 45, b: 0.06, c: 0.14, ...p };
+        if (name === 'grass') c.color.set(0xb4b89a);
         if (name === 'grass') p = { s: 30, b: 0.35, c: 0.45, sss: 0.15 };
       }
       if (p.rough) c.roughness = p.rough;

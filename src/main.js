@@ -176,7 +176,7 @@ const M = {
   doorWhite: std({ color: 0xf1efe9, roughness: 0.5 }),
   stairWood: std({ color: 0xb98c5c, map: texOak, roughness: 0.6 }),
   rail: std({ color: 0xd8b35a, roughness: 0.6 }),
-  hedge: std({ color: 0x3f6b2c, roughness: 1 }),
+  hedge: std({ color: 0x33522e, roughness: 1 }),
   chimney: std({ color: 0x2a2d30 }),
   garageWood: std({ map: texGarageWood, roughness: 0.9 }),
   garageDoor: std({ map: texGarageDoor, roughness: 0.5, metalness: 0.2 }),
@@ -424,22 +424,26 @@ endExtra(_ex_pl);
     flat(gate0, gate1, fz, plotPts[1][1] + 0.2, M.paver, GROUND + 0.04);                     // tile path from the street to the gate
   }
   // terrace behind the house (garden doors on the rear wall)
-  flat(6.42, 10.0, -0.45, ZO1, M.patio, GROUND + 0.04, true);
+  flat(6.42, 8.22, -0.45, 3.6, M.patio, GROUND + 0.04, true);                          // three tiles deep by the kitchen...
+  flat(6.42, 10.0, 3.6, ZO1, M.patio, GROUND + 0.04, true);                            // ...six tiles deep by the living room
+  flat(10.0, 12.9, 6.9, 10.1, M.patio, GROUND + 0.035, true);                          // around the trampoline
   flat(11.03, 18.25, -5.75, -0.45, M.patio, GROUND + 0.04, true);                      // patio west of the garage, to the back boundary
   // plinth around the house
   box(XO0 - 0.02, XO1 + 0.02, GROUND, -0.03, ZO0 - 0.02, ZO1 + 0.02, M.plinth, -1, { cast: false });
 const _ex_tr = beginExtra();
-  // trees
-  const tree = (x, z, h, r) => {
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, h * 0.55, 8), C(0x5b4330));
-    trunk.position.set(x, GROUND + h * 0.275, z); trunk.castShadow = true; site.add(trunk);
-    for (let i = 0; i < 4; i++) {
-      const s = new THREE.Mesh(new THREE.IcosahedronGeometry(r * rnd(0.7, 1), 1), C(0x4a7a33 + i * 0x020300, 1));
-      s.position.set(x + rnd(-r, r) * 0.4, GROUND + h * 0.6 + rnd(0, r * 0.8), z + rnd(-r, r) * 0.4); s.castShadow = true; site.add(s);
+  // back garden after the photo: no trees; in-ground trampoline, two tall pots and a wooden planter on wheels
+  { const tx = 11.35, tz = 8.45, put = (geo, mat, y, x = tx, z = tz) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; site.add(m); return m; };
+    put(new THREE.CylinderGeometry(1.5, 1.5, 0.05, 40), C(0x3c4043, 0.8), GROUND + 0.08);
+    put(new THREE.CylinderGeometry(1.22, 1.22, 0.055, 40), C(0x15171a, 0.95), GROUND + 0.085);
+    const profile = [[0, 0], [0.2, 0], [0.29, 0.2], [0.31, 0.45], [0.26, 0.85], [0.22, 0.85], [0.22, 0.78], [0, 0.78]].map(([x, y]) => new THREE.Vector2(x, y));
+    for (const [x, z, twigs] of [[9.6, 4.0, 1], [9.5, 7.6, 0]]) {
+      put(new THREE.LatheGeometry(profile, 28), C(0xc9c6c1, 0.85), GROUND + 0.04, x, z);
+      if (twigs) { put(new THREE.CylinderGeometry(0.015, 0.02, 0.6, 6), C(0x6b5b48, 0.9), GROUND + 1.1, x, z);
+        for (let k = 0; k < 16; k++) { const a = k * 2.4, t = 0.2 + 0.5 * ((k * 7) % 16) / 16, b = put(new THREE.CylinderGeometry(0.003, 0.007, 0.85, 5), C(0x6b5b48, 0.9), GROUND + 1.36 + 0.42 * Math.cos(t), x + 0.42 * Math.sin(t) * Math.sin(a), z + 0.42 * Math.sin(t) * Math.cos(a)); b.rotation.order = 'YXZ'; b.rotation.set(t, a, 0); } }
+      colliders.push({ x0: x - 0.3, x1: x + 0.3, z0: z - 0.3, z1: z + 0.3, y0: GROUND, y1: GROUND + 0.9, lvl: -1 });
     }
-    colliders.push({ x0: x - 0.2, x1: x + 0.2, z0: z - 0.2, z1: z + 0.2, y0: GROUND, y1: GROUND + h, lvl: -1 });
-  };
-  tree(16.6, 3.2, 6, 2.0); tree(13.3, 5.5, 5, 1.7); tree(11.0, 13.0, 4.5, 1.4);
+    box(12.4, 14.0, GROUND + 0.12, GROUND + 0.62, -1.15, -0.6, M.garageWood, -1, { collide: true });
+    for (let k = 0; k < 7; k++) put(new THREE.IcosahedronGeometry(0.27 + 0.05 * (k % 3), 1), C(0x3d5c35, 1), GROUND + 0.85 + 0.12 * (k % 2), 12.6 + k * 0.2, -0.88 + 0.06 * ((k % 3) - 1)); }
   // ornamental cherry by the bay (pink blossom in the photos)
   { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 1.6, 8), C(0x4d3a2c)); t.position.set(6.0, GROUND + 0.8, 13.8); t.castShadow = true; site.add(t);
     for (let i = 0; i < 4; i++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(rnd(0.5, 0.75), 1), C(i % 2 ? 0x8c5a68 : 0x6e4a52, 1)); b.position.set(6.0 + rnd(-0.4, 0.4), GROUND + 2.0 + rnd(0, 0.6), 13.8 + rnd(-0.4, 0.4)); b.castShadow = true; site.add(b); }
@@ -454,12 +458,6 @@ const _ex_tr = beginExtra();
   }
   tf.position.set(13.3, GROUND + 0.04, -3.6); site.add(tf);
   colliders.push({ x0: 12.4, x1: 14.2, z0: -4.7, z1: -2.5, y0: GROUND, y1: 1, lvl: -1 });
-  const lounger = (x, z) => { const g = new THREE.Group();
-    box(-0.32, 0.32, 0.25, 0.35, -0.95, 0.95, C(0xe9e3d6), -1, { parent: g });
-    const back = box(-0.32, 0.32, -0.05, 0.05, -0.7, 0, C(0xe9e3d6), -1, { parent: g }); back.rotation.x = 0.9; back.position.set(0, 0.35, -0.95);
-    for (const [x, z] of [[-0.28, -0.85], [0.28, -0.85], [-0.28, 0.85], [0.28, 0.85]]) box(x - 0.03, x + 0.03, 0, 0.25, z - 0.03, z + 0.03, M.metal, -1, { parent: g });
-    g.position.set(x, GROUND + 0.04, z); site.add(g); };
-  lounger(8.6, 7.0); lounger(9.4, 7.0);
 endExtra(_ex_tr);
 
   // ---------------- surroundings: neighbour no. 3, streets, lamp post
