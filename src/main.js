@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockControls.js';
+import { createRealism } from './realism.js';
 
 // ---------------------------------------------------------------- constants
 const L0 = 0, L1 = 2.9, L2 = 5.8;            // finished floor levels
@@ -853,7 +854,7 @@ function stairHeight(st, x, z) {
 // ================================================================= FURNITURE
 // builders create a group in local coordinates: origin = centre of footprint on the floor, front faces +z.
 const F = {};
-const bx = (g, w, h, d, x, y, z, mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y + h / 2, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+const bx = (g, w, h, d, x, y, z, mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y + h / 2, z); m.castShadow = m.receiveShadow = true; m.userData.furniture = true; g.add(m); return m; };
 const cyl = (g, r, h, x, y, z, mat, seg = 16) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, seg), mat); m.position.set(x, y + h / 2, z); m.castShadow = true; g.add(m); return m; };
 F.sofa = (w = 2.2, d = 0.92, c = 0x56657a, arms = 'lr') => { const g = new THREE.Group(), m = C(c, 0.95);
   bx(g, w, 0.42, d, 0, 0.0, 0, m); bx(g, w, 0.45, 0.2, 0, 0.42, -d / 2 + 0.1, m);
@@ -1259,7 +1260,7 @@ endExtra(_ex_car);
 }
 
 // ---------------------------------------------------------------- lights
-scene.add(new THREE.HemisphereLight(0xe8f1ff, 0x8a7f6a, 0.9));
+const hemi = new THREE.HemisphereLight(0xe8f1ff, 0x8a7f6a, 0.9); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff1dc, 2.6);
 sun.position.set(13, 22, -17); sun.target.position.set(4, 0, 4); scene.add(sun.target);
 sun.castShadow = true; sun.shadow.mapSize.set(IS_TOUCH ? 2048 : 4096, IS_TOUCH ? 2048 : 4096);
@@ -1322,6 +1323,20 @@ ui.levels.forEach(b => b.onclick = () => {
   const [x, z, y] = spots[l]; Object.assign(player, { x, z, feet: y, vy: 0 });
 });
 ui.extras.onchange = () => setExtras(ui.extras.checked);
+// realistic graphics: off by default, remembered per browser
+const realism = createRealism({ renderer, scene, camera, sun, hemi, roomLights, levelGroups, M, isTouch: IS_TOUCH, chimneyTop: RIDGE + 1.0,
+  getState: () => ({ level: showLevel, extras: showExtras, walking: mode === 'walk' }) });
+const realBox = document.getElementById('realistic');
+const store = { get: () => { try { return localStorage.getItem('baron-realistic') === '1'; } catch { return false; } }, set: v => { try { localStorage.setItem('baron-realistic', v ? '1' : '0'); } catch { /* private mode */ } } };
+function setRealistic(v) {
+  store.set(v); realBox.checked = v; document.body.classList.toggle('loading', v);
+  // let the "preparing" note appear before the heavy first build
+  setTimeout(() => {
+    try { realism.setEnabled(v); } catch (e) { console.error('Realistic graphics failed', e); store.set(false); realBox.checked = false; try { realism.setEnabled(false); } catch { /* keep the standard view */ } }
+    requestAnimationFrame(() => document.body.classList.remove('loading'));
+  }, v ? 60 : 0);
+}
+realBox.onchange = () => setRealistic(realBox.checked);
 ui.labels.onchange = () => scene.traverse(o => { if (o.userData.isLabel) o.visible = ui.labels.checked; });
 ui.overlay.onclick = () => plc.lock();
 plc.addEventListener('lock', () => { ui.overlay.style.display = 'none'; });
@@ -1357,7 +1372,7 @@ const joy = { x: 0, y: 0, id: null };
 }
 addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyM') setMode(mode === 'orbit' ? 'walk' : 'orbit'); });
 addEventListener('keyup', e => { keys[e.code] = false; });
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); realism.resize(); });
 
 // ---------------------------------------------------------------- physics for walking
 function groundAt(x, z, feet) {
@@ -1457,7 +1472,7 @@ ui.mini.addEventListener('click', e => {
   if (!blocked(wx, wz, y)) Object.assign(player, { x: wx, z: wz, feet: groundAt(wx, wz, y + 0.1), vy: 0 });
 });
 
-window.__baron = { camera, orbit, player, setMode, setShowLevel, colliders, groundAt, blocked, stairs, stairHeight, stepWalk, keys };
+window.__baron = { camera, orbit, player, setMode, setShowLevel, colliders, groundAt, blocked, stairs, stairHeight, stepWalk, keys, realism, setRealistic, renderer, scene };
 // ---------------------------------------------------------------- loop
 setShowLevel(3);
 const clock = new THREE.Clock();
@@ -1473,5 +1488,6 @@ renderer.setAnimationLoop(() => {
       ? `${r.name} · ${['', 'ground floor', 'first floor', 'attic'][r.lvl + 1] || 'outside'}`
       : `Showing: ${['ground floor', 'up to first floor', 'up to attic', 'whole house'][showLevel]}`;
   }
-  renderer.render(scene, camera);
+  if (realism.enabled) realism.render(dt); else renderer.render(scene, camera);
 });
+if (store.get()) setRealistic(true);
