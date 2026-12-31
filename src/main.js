@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockControls.js';
 import { createRealism } from './realism.js';
+import { sunAt, sunTimes, NORTH_OFFSET } from './sun.js';
 
 // ---------------------------------------------------------------- constants
 const L0 = 0, L1 = 2.9, L2 = 5.8;            // finished floor levels
@@ -1267,6 +1268,8 @@ sun.castShadow = true; sun.shadow.mapSize.set(IS_TOUCH ? 2048 : 4096, IS_TOUCH ?
 Object.assign(sun.shadow.camera, { left: -28, right: 28, top: 28, bottom: -28, near: 1, far: 90 });
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
 scene.add(sun);
+// street lamp: lights up after sunset
+const lampLight = new THREE.PointLight(0xffd9a0, 0, 20, 1.5); lampLight.position.set(-3.3, GROUND + 5.7, 2.4); scene.add(lampLight);
 const roomLights = [];
 for (const [x, z, lvl, i] of [[3, 1.4, 0, 9], [4.4, 5, 0, 9], [2.5, 8.4, 0, 10], [1.3, 4.4, 0, 4], [1.4, 1.5, 1, 6], [4.4, 1.8, 1, 7], [1.8, 4.6, 1, 5], [5, 5.6, 1, 6], [2.6, 8.3, 1, 8], [3, 3, 2, 7], [3, 7.5, 2, 7]]) {
   const p = new THREE.PointLight(0xffe2bf, i, 7, 1.6); p.position.set(x, [L0, L1, L2][lvl] + (lvl === 2 ? 2.4 : 2.35), z);
@@ -1333,10 +1336,34 @@ function setRealistic(v) {
   // let the "preparing" note appear before the heavy first build
   setTimeout(() => {
     try { realism.setEnabled(v); } catch (e) { console.error('Realistic graphics failed', e); store.set(false); realBox.checked = false; try { realism.setEnabled(false); } catch { /* keep the standard view */ } }
+    updateSun();
     requestAnimationFrame(() => document.body.classList.remove('loading'));
   }, v ? 60 : 0);
 }
 realBox.onchange = () => setRealistic(realBox.checked);
+
+// ---------------------------------------------------------------- time of day: real sun position, daylight and dusk colours
+const timeEl = document.getElementById('time'), dateEl = document.getElementById('date'), hhmm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+const ramp = (v, stops) => { let i = 0; while (i < stops.length - 2 && v > stops[i + 1][0]) i++; const [a, ca] = stops[i], [b, cb] = stops[i + 1]; return new THREE.Color(ca).lerp(new THREE.Color(cb), THREE.MathUtils.clamp((v - a) / (b - a), 0, 1)); };
+let dayInfo = {};
+function updateSun() {
+  const date = dateEl.value || '2026-06-21', min = +timeEl.value, s = sunAt(date, min), h = s.altitude;
+  if (dayInfo.date !== date) dayInfo = { date, ...sunTimes(date) };
+  const day = THREE.MathUtils.smoothstep(h, -7, 8), direct = THREE.MathUtils.smoothstep(h, -0.8, 9);
+  sun.position.set(...s.dir).multiplyScalar(45).add(sun.target.position);
+  sun.color.copy(ramp(h, [[0, 0xff7a35], [7, 0xffc48a], [22, 0xffeacb], [45, 0xfff1dc]]));
+  lampLight.intensity = 45 * (1 - THREE.MathUtils.smoothstep(h, -5, 0));
+  if (realism.enabled) realism.setSun({ dir: s.dir, altitude: h, day, direct });
+  else {
+    sun.intensity = 2.6 * direct; hemi.intensity = 0.12 + 0.78 * day;
+    scene.background.copy(ramp(h, [[-9, 0x0c1424], [-3, 0x4a5474], [1, 0xe0ab8c], [8, 0xbfd8ee]])); scene.fog.color.copy(scene.background);
+  }
+  document.getElementById('clock').textContent = hhmm(min);
+  const wind = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(s.azimuth / 45) % 8];
+  document.getElementById('suninfo').textContent = (h > -0.83 ? `Sun ${Math.max(0, Math.round(h))}° high in the ${wind}` : 'Sun is down') + ` · up ${hhmm(dayInfo.rise)}–${hhmm(dayInfo.set)}`;
+}
+timeEl.oninput = dateEl.onchange = updateSun;
+updateSun();
 ui.labels.onchange = () => scene.traverse(o => { if (o.userData.isLabel) o.visible = ui.labels.checked; });
 ui.overlay.onclick = () => plc.lock();
 plc.addEventListener('lock', () => { ui.overlay.style.display = 'none'; });
@@ -1449,7 +1476,7 @@ function drawMini(lvlShown) {
   mm.fillStyle = '#333';
   for (const c of colliders) if (c.lvl === lvlShown && c.y1 - c.y0 > 1.0 && (showExtras || !c.extra)) { const [a, b] = P(c.x0, c.z0); mm.fillRect(a, b, Math.max(1, (c.x1 - c.x0) * s), Math.max(1, (c.z1 - c.z0) * s)); }
   // north arrow (north = +z: the bay-window gable faces Bernard Leenestraat)
-  { const cx = ui.mini.width - 26, cy = 30; mm.fillStyle = '#fff'; mm.beginPath(); mm.moveTo(cx, cy + 14); mm.lineTo(cx - 7, cy - 6); mm.lineTo(cx + 7, cy - 6); mm.closePath(); mm.fill();
+  { const cx = ui.mini.width - 26, cy = 30; mm.fillStyle = '#fff'; mm.save(); mm.translate(cx, cy + 4); mm.rotate(-NORTH_OFFSET * Math.PI / 180); mm.beginPath(); mm.moveTo(0, 10); mm.lineTo(-7, -10); mm.lineTo(7, -10); mm.closePath(); mm.fill(); mm.restore();
     mm.font = 'bold 14px system-ui'; mm.textAlign = 'center'; mm.fillText('N', cx, cy + 32); mm.textAlign = 'left'; }
   // 5 m scale bar
   mm.fillStyle = '#fff'; mm.fillRect(10, ui.mini.height - 16, 5 * s, 4); mm.font = '11px system-ui'; mm.fillText('5 m', 14 + 5 * s, ui.mini.height - 11);
@@ -1472,7 +1499,7 @@ ui.mini.addEventListener('click', e => {
   if (!blocked(wx, wz, y)) Object.assign(player, { x: wx, z: wz, feet: groundAt(wx, wz, y + 0.1), vy: 0 });
 });
 
-window.__baron = { camera, orbit, player, setMode, setShowLevel, colliders, groundAt, blocked, stairs, stairHeight, stepWalk, keys, realism, setRealistic, renderer, scene };
+window.__baron = { camera, orbit, player, setMode, setShowLevel, colliders, groundAt, blocked, stairs, stairHeight, stepWalk, keys, realism, setRealistic, updateSun, sun, renderer, scene };
 // ---------------------------------------------------------------- loop
 setShowLevel(3);
 const clock = new THREE.Clock();

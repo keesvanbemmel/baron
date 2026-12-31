@@ -13,7 +13,7 @@ import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
-const SUN_DIR = new THREE.Vector3(-0.72, 0.56, -0.42).normalize(); // morning sun from the east-south-east: lights the front
+const SUN_DIR = new THREE.Vector3(-0.72, 0.56, -0.42).normalize(); // follows the time slider, see setSun()
 const HAZE = 0xc3d3e0;
 
 // 1 = inside the house, bay window or garage. Sky light is dimmed there, and dust makes sun shafts visible.
@@ -85,7 +85,7 @@ const BY_COLOR = {
 
 function patchMaterial(m, p) {
   const u = { rScale: { value: p.s ?? 60 }, rBump: { value: p.b ?? 0.05 }, rRough: { value: p.r ?? 0.2 }, rCol: { value: p.c ?? 0.06 },
-    rGrain: { value: p.grain ?? 0 }, rRib: { value: p.rib ?? 0 }, rSss: { value: p.sss ?? 0 }, rIndoor: shared.rIndoor };
+    rGrain: { value: p.grain ?? 0 }, rRib: { value: p.rib ?? 0 }, rSss: { value: p.sss ?? 0 }, rIndoor: shared.rIndoor, rDay: shared.rDay };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRPos;')
@@ -98,7 +98,7 @@ function patchMaterial(m, p) {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec3 vRPos;
-        uniform float rScale, rBump, rRough, rCol, rGrain, rRib, rSss, rIndoor;
+        uniform float rScale, rBump, rRough, rCol, rGrain, rRib, rSss, rIndoor, rDay;
         ${GLSL_NOISE}
         ${GLSL_INSIDE}
         vec3 rWarp(vec3 p) { vec3 k = vec3(1.0); if (rGrain > 0.5) { k = vec3(14.0); if (rGrain < 1.5) k.x = 0.6; else if (rGrain < 2.5) k.y = 0.6; else k.z = 0.6; } return p * k * rScale; }`)
@@ -127,7 +127,7 @@ function patchMaterial(m, p) {
         { vec3 wn = inverseTransformDirection(geometryNormal, viewMatrix);
           float ins = insideHouse(vRPos + wn * 0.04) * rIndoor;
           #if defined( RE_IndirectDiffuse )
-            irradiance = irradiance * (1.0 - 0.45 * ins) + ins * vec3(1.2, 1.16, 1.09);   // light bounced between the walls
+            irradiance = irradiance * (1.0 - 0.45 * ins) + ins * mix(vec3(0.42, 0.33, 0.24), vec3(1.2, 1.16, 1.09), rDay);   // light bounced between the walls
             #ifdef USE_ENVMAP
               iblIrradiance *= 1.0 - 0.92 * ins;
             #endif
@@ -151,7 +151,7 @@ function patchMaterial(m, p) {
   };
   m.customProgramCacheKey = () => 'baron-real';
 }
-const shared = { rIndoor: { value: 1 } };
+const shared = { rIndoor: { value: 1 }, rDay: { value: 1 } };
 
 // ---------------------------------------------------------------- post effects
 // Sun shafts: march through the sun's shadow map, at half resolution, then add them with camera motion blur.
@@ -242,12 +242,12 @@ function particles(count, kind, uniforms, additive) {
       float size = mix(0.13, 0.03, a); vA = smoothstep(0.0, 0.12, a) * (1.0 - a); vC = mix(vec3(3.2, 1.5, 0.35), vec3(1.8, 0.25, 0.03), a);`,
     smoke: `float a = fract(seed.x + time * 0.055); vec3 p = origin + vec3((seed.y - 0.5) * 0.25 - a * a * 2.6, a * 3.4, (seed.z - 0.5) * 0.25 + a * a * 1.8);
       p.xz += vec2(sin(time * 0.6 + seed.w * 20.0), cos(time * 0.5 + seed.y * 20.0)) * 0.22 * a;
-      float size = 0.35 + a * 1.7; vA = 0.13 * smoothstep(0.0, 0.1, a) * (1.0 - a); vC = vec3(0.75, 0.77, 0.8);`,
+      float size = 0.35 + a * 1.7; vA = 0.13 * smoothstep(0.0, 0.1, a) * (1.0 - a); vC = vec3(0.75, 0.77, 0.8) * (0.04 + 0.96 * rDay);`,
     dust: `vec3 p = origin + (fract(seed.xyz + vec3(time * 0.004, -time * 0.003, time * 0.005) * (0.5 + seed.w)) - 0.5) * vec3(5.8, 2.5, 10.0);
       p += 0.05 * sin(time * 0.4 + seed.xyz * 30.0); float size = 0.006 + 0.007 * seed.w; vA = 0.35 * (0.5 + 0.5 * sin(time * 0.8 + seed.x * 50.0)); vC = vec3(1.0, 0.9, 0.72);`,
   }[kind];
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms,
-    vertexShader: `attribute vec4 seed; uniform float time, viewH; uniform vec3 origin; varying float vA; varying vec3 vC;
+    vertexShader: `attribute vec4 seed; uniform float time, viewH, rDay; uniform vec3 origin; varying float vA; varying vec3 vC;
       void main() { ${motion} vec4 mv = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = min(size * projectionMatrix[1][1] * viewH * 0.5 / -mv.z, 400.0); }`,
     fragmentShader: `varying float vA; varying vec3 vC; void main() { float r = length(gl_PointCoord - 0.5) * 2.0; float a = vA * smoothstep(1.0, 0.0, r); if (a < 0.002) discard; gl_FragColor = vec4(vC, a);
       #include <tonemapping_fragment>
@@ -356,21 +356,25 @@ export function createRealism({ renderer, scene, camera, sun, hemi, roomLights, 
     upgradeMaterials();
     if (!isTouch) roundFurniture();
     growLeaves();
-    const b = built = { u: { time: { value: 0 }, viewH: { value: 1 } } };
+    const b = built = { envAt: -1, u: { time: { value: 0 }, viewH: { value: 1 } } };
     // HDR sky: used as background and, pre-filtered, as light source and reflections
     const sky = b.sky = add(new Sky(), scene); sky.scale.setScalar(350); sky.material.depthWrite = false;
     Object.assign(sky.material.uniforms.sunPosition, { value: SUN_DIR }); const su = sky.material.uniforms;
     su.turbidity.value = 3; su.rayleigh.value = 1.2; su.mieCoefficient.value = 0.004; su.mieDirectionalG.value = 0.8; su.cloudCoverage.value = 0.42; su.cloudDensity.value = 0.5;
     // the physical sky is far brighter than the scene exposure: scale it down and cap it so bloom does not flood the view
     sky.material = sky.material.clone(); sky.material.uniforms.sunPosition.value = SUN_DIR;
-    sky.material.fragmentShader = sky.material.fragmentShader.replace(/gl_FragColor = vec4\(\s*(\w+),\s*1\.0\s*\);/, (_, v) => `float skyL = max(max(${v}.r, ${v}.g), ${v}.b) * 0.2; gl_FragColor = vec4(${v} * 0.2 * min(1.0, 1.35 / max(skyL, 1e-4)), 1.0);`);
-    const pm = new THREE.PMREMGenerator(renderer), envScene = new THREE.Scene(), envSky = new Sky(); envSky.scale.setScalar(50); envSky.material = sky.material.clone();
-    envSky.material.uniforms.showSunDisc.value = 0;
+    sky.material.fragmentShader = sky.material.fragmentShader.replace(/gl_FragColor = vec4\(\s*(\w+),\s*1\.0\s*\);/, (_, v) => `float skyL = max(max(${v}.r, ${v}.g), ${v}.b) * 0.2; gl_FragColor = vec4(${v} * 0.2 * min(1.0, 1.35 / max(skyL, 1e-4)), 1.0);
+      gl_FragColor.rgb += (1.0 - rDay) * mix(vec3(0.030, 0.036, 0.055), vec3(0.006, 0.010, 0.024), clamp(direction.y * 1.6, 0.0, 1.0));
+      vec3 sq = direction * 170.0, sc = floor(sq); float sh = fract(sin(dot(sc, vec3(127.1, 311.7, 74.7))) * 43758.5453);   // stars
+      gl_FragColor.rgb += pow(1.0 - rDay, 3.0) * step(0.9965, sh) * smoothstep(0.45, 0.1, length(fract(sq) - 0.5)) * smoothstep(0.02, 0.25, direction.y) * 0.9;`)
+      .replace('void main() {', 'uniform float rDay; void main() {'); sky.material.uniforms.rDay = shared.rDay;
+    const pm = b.pm = new THREE.PMREMGenerator(renderer), envScene = b.envScene = new THREE.Scene(), envSky = new Sky(); envSky.scale.setScalar(50); envSky.material = sky.material.clone();
+    envSky.material.uniforms.showSunDisc.value = 0; envSky.material.uniforms.sunPosition.value = SUN_DIR; envSky.material.uniforms.rDay = shared.rDay;
     envSky.material.fragmentShader = envSky.material.fragmentShader.replace(/}\s*$/, 'gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722))), 0.4); }');   // softer blue in the shade envScene.add(envSky);
     const lawn = new THREE.Mesh(new THREE.CircleGeometry(40, 32), new THREE.MeshBasicMaterial({ color: 0x5d6448 })); lawn.rotation.x = -Math.PI / 2; lawn.position.y = -1.5; envScene.add(lawn);
-    b.env = pm.fromScene(envScene, 0, 0.1, 100).texture; pm.dispose();
+    b.envLawn = lawn.material.color; b.envLawnDay = b.envLawn.clone();
     // particles and the flickering fire light
-    const pu = (x, y, z) => ({ ...b.u, origin: { value: new THREE.Vector3(x, y, z) } });
+    const pu = (x, y, z) => ({ ...b.u, rDay: shared.rDay, origin: { value: new THREE.Vector3(x, y, z) } });
     b.fire = add(particles(isTouch ? 50 : 110, 'fire', pu(2.35, 0.7, 6.95), true), levelGroups[0]);
     add(particles(isTouch ? 20 : 45, 'smoke', pu(3.0, chimneyTop, 2.7), false), levelGroups[3]);
     add(particles(isTouch ? 80 : 320, 'dust', pu(3.0, 1.35, 5.2), true), levelGroups[0]);
@@ -417,10 +421,9 @@ export function createRealism({ renderer, scene, camera, sun, hemi, roomLights, 
       for (const [o, , g] of geoSwaps) o.geometry = g;
       for (const [o, p] of added) p.add(o);
       built.oldFlames.forEach(o => { o.visible = false; });
-      scene.background = null; scene.fog = new THREE.Fog(HAZE, 60, 230); scene.environment = built.env; scene.environmentIntensity = 1.6;
-      renderer.toneMappingExposure = 0.62; hemi.intensity = 0.15;
-      sun.intensity = 6.2; sun.color.set(0xffe3bd); sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, 45); sun.shadow.radius = 2; sun.shadow.normalBias = 0.03;
-      roomLights.forEach(l => { l.intensity *= 0.62; });
+      scene.background = null; scene.fog = new THREE.Fog(HAZE, 60, 230); scene.environmentIntensity = 1.6;
+      sun.shadow.radius = 2; sun.shadow.normalBias = 0.03;
+      api.setSun({ dir: sun.position.clone().sub(sun.target.position).normalize().toArray(), altitude: 45, day: 1, direct: 1 });
       renderer.shadowMap.autoUpdate = false; sig = ''; api.resize(); if (built.shafts) built.shafts.first = true; slow = frames = 0;
     } else {
       for (const [o, prev] of swaps) o.material = prev;
@@ -435,6 +438,20 @@ export function createRealism({ renderer, scene, camera, sun, hemi, roomLights, 
     }
   };
 
+  // called by the time slider; the sky's light is refreshed a few times per second at most
+  api.setSun = ({ dir, altitude, day, direct }) => {
+    SUN_DIR.set(...dir); shared.rDay.value = day; built.envDirty = true; sig = '';
+    sun.intensity = 6.2 * direct; if (altitude > 22) sun.color.set(0xffe3bd); hemi.intensity = 0.03 + 0.12 * day;
+    scene.environmentIntensity = 1.6 + 3.5 * day * (1 - direct);                 // eyes adapt at dusk
+    scene.fog.color.set(HAZE).multiplyScalar(0.02 + 0.98 * day * day); if (altitude < 8) scene.fog.color.lerp(new THREE.Color(0xd99a78), 0.45 * day * (1 - direct));
+    renderer.toneMappingExposure = 0.85 - 0.23 * day; roomLights.forEach((l, i) => { l.intensity = saved.room[i] * (0.8 - 0.18 * day); });
+  };
+  function refreshSkyLight() {
+    built.envLawn.copy(built.envLawnDay).multiplyScalar(0.02 + 0.98 * shared.rDay.value);
+    const old = built.envRT; built.envRT = built.pm.fromScene(built.envScene, 0, 0.1, 100); scene.environment = built.envRT.texture; old?.dispose();
+    built.envDirty = false; built.envAt = time;
+  }
+
   api.resize = () => {
     if (!built) return;
     const pr = renderer.getPixelRatio() * [1, 0.75, 0.6][tier]; built.composer.setPixelRatio(pr); built.composer.setSize(innerWidth, innerHeight);
@@ -446,6 +463,7 @@ export function createRealism({ renderer, scene, camera, sun, hemi, roomLights, 
     const st = getState(), now = `${st.level}|${st.extras}`;
     if (now !== sig) { sig = now; renderer.shadowMap.needsUpdate = true; }      // the scene is static: redraw shadows only on a change
     time += dt; built.u.time.value = time;
+    if (built.envDirty && (time - built.envAt > 0.15 || !scene.environment)) refreshSkyLight();
     shared.rIndoor.value = st.level === 3 ? 1 : 0.25;                           // opened up from above: let daylight in
     built.fireLight.intensity = 3 + 0.7 * Math.sin(time * 11) + 0.5 * Math.sin(time * 23.7);
     if (built.floor) { const c = camera.position; built.floor.visible = tier < 2 && (st.level === 0 || (c.y > 0 && c.y < 2.7 && c.x > -5 && c.x < 13 && c.z > -4 && c.z < 17)); }
