@@ -131,6 +131,8 @@ const texRect = (base, line, cols, rows, m, joint = 2) => canvasTex(256, (g, s) 
 const texFloorGrey = texRect(() => `rgb(${92 + rnd(-4, 4)},${94 + rnd(-4, 4)},${92 + rnd(-4, 4)})`, '#6f706d', 2, 2, 1.2, 1);
 const texWallWhite = texRect(() => `rgb(${238 + rnd(-3, 3)},${238 + rnd(-3, 3)},${235 + rnd(-3, 3)})`, '#cfcfcb', 2, 4, 1.2, 1);
 const texWallDark = texRect(() => `rgb(${98 + rnd(-4, 4)},${100 + rnd(-4, 4)},${97 + rnd(-4, 4)})`, '#7c7d7a', 2, 4, 1.2, 1);
+// back garden: grey concrete tiles 60x60 (2 x 2 per 1.2 m texture)
+const texPatio = texRect(() => { const v = rnd(-9, 9); return `rgb(${122 + v},${123 + v},${120 + v})`; }, '#5f605d', 2, 2, 1.2, 1);
 const texPaver = texTile(() => `rgb(${168 + rnd(-10, 10)},${160 + rnd(-10, 10)},${150 + rnd(-10, 10)})`, '#77736c', 1.2);
 const texGrass = canvasTex(256, (g, s) => {
   g.fillStyle = '#5d8a3a'; g.fillRect(0, 0, s, s);
@@ -184,6 +186,8 @@ const M = {
   beech: std({ color: 0x8f8650, roughness: 1 }),
   solar: std({ map: texSolar, roughness: 0.25, metalness: 0.4 }),
   concrete: std({ color: 0xa7a49d, roughness: 0.95 }),
+  patio: std({ map: texPatio, roughness: 0.9 }),
+  frosted: new THREE.MeshPhysicalMaterial({ color: 0xe8eef0, roughness: 0.6, transparent: true, opacity: 0.85 }),
   floorGrey: std({ map: texFloorGrey, roughness: 0.6 }),
   wallTileW: std({ map: texWallWhite, roughness: 0.55 }),
   wallTileD: std({ map: texWallDark, roughness: 0.5 }),
@@ -270,7 +274,7 @@ function windowFill(axis, plane, a, b, y0, y1, lvl, opt = {}) {
   for (let i = 1; i <= mull; i++) { const m = a + (b - a) * i / (mull + 1); P(d / 2, d / 2, m - 0.03, m + 0.03, y0, y1, mat); }
   const tr = opt.transom === undefined ? (y1 - y0 > 1.3 ? y1 - 0.5 : 0) : opt.transom;
   if (tr) P(d / 2, d / 2, a, b, tr - 0.03, tr + 0.03, mat);
-  if (!opt.noGlass) P(0.008, 0.008, a + t, b - t, y0 + t, y1 - t, M.glass, true);
+  if (!opt.noGlass) P(0.008, 0.008, a + t, b - t, y0 + t, y1 - t, opt.glass || M.glass, true);
   if (opt.sill !== false && y0 > 0.05 + (opt.base || 0)) {   // outside sill
     const out = opt.outside ?? -1;
     if (axis === 'z') box(Math.min(plane, plane + out * 0.28), Math.max(plane, plane + out * 0.28), y0 - 0.04, y0, a - 0.04, b + 0.04, M.trim, lvl);
@@ -359,7 +363,7 @@ const GROUND = -0.15;
   edge(1, 0, tOnEdge(1, 'x', 6.45), 0.75, M.beech, 0.45);                           // north front garden
   edge(1, tOnEdge(1, 'x', 7.7), 1, 1.7);                                             // along Bernard Leenestraat
   edge(2, 0, 1, 1.7); edge(3, 0, 1, 1.7);
-  edge(4, 0, tOnEdge(4, 'x', 11.3), 1.7);                                            // south, behind the garage
+  edge(4, 0, tOnEdge(4, 'x', 11.1), 1.8, M.fence, 0.06);                             // south: wooden fence (photos)
   edge(5, tOnEdge(5, 'z', -0.3), tOnEdge(5, 'z', 3.95), 0.75, M.beech, 0.45);       // street side (gaps: driveway, path)
   edge(5, tOnEdge(5, 'z', 5.25), 1, 0.75, M.beech, 0.45);
   edge(6, 0, 1, 0.75, M.beech, 0.45);
@@ -417,7 +421,8 @@ endExtra(_ex_pl);
     flat(gate0, gate1, fz, plotPts[1][1] + 0.2, M.paver, GROUND + 0.04);                     // tile path from the street to the gate
   }
   // terrace behind the house (garden doors on the rear wall)
-  flat(6.42, 10.0, 0.6, ZO1, M.paver, GROUND + 0.04, true);
+  flat(6.42, 10.0, -0.45, ZO1, M.patio, GROUND + 0.04, true);
+  flat(11.03, 15.2, -5.75, -0.45, M.patio, GROUND + 0.04, true);                       // patio west of the garage
   // plinth around the house
   box(XO0 - 0.02, XO1 + 0.02, GROUND, -0.03, ZO0 - 0.02, ZO1 + 0.02, M.plinth, -1, { cast: false });
 const _ex_tr = beginExtra();
@@ -431,7 +436,7 @@ const _ex_tr = beginExtra();
     }
     colliders.push({ x0: x - 0.2, x1: x + 0.2, z0: z - 0.2, z1: z + 0.2, y0: GROUND, y1: GROUND + h, lvl: -1 });
   };
-  tree(14.8, -2.8, 6, 2.0); tree(13.3, 5.5, 5, 1.7); tree(11.0, 13.0, 4.5, 1.4);
+  tree(16.6, 3.2, 6, 2.0); tree(13.3, 5.5, 5, 1.7); tree(11.0, 13.0, 4.5, 1.4);
   // ornamental cherry by the bay (pink blossom in the photos)
   { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 1.6, 8), C(0x4d3a2c)); t.position.set(6.0, GROUND + 0.8, 13.8); t.castShadow = true; site.add(t);
     for (let i = 0; i < 4; i++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(rnd(0.5, 0.75), 1), C(i % 2 ? 0x8c5a68 : 0x6e4a52, 1)); b.position.set(6.0 + rnd(-0.4, 0.4), GROUND + 2.0 + rnd(0, 0.6), 13.8 + rnd(-0.4, 0.4)); b.castShadow = true; site.add(b); }
@@ -444,8 +449,8 @@ const _ex_tr = beginExtra();
     box(x - 0.22, x + 0.22, 0.44, 0.48, s * 0.75 - 0.2, s * 0.75 + 0.2, M.black, -1, { parent: tf });
     box(x - 0.22, x + 0.22, 0.48, 0.9, s * 0.95 - 0.02, s * 0.95 + 0.02, M.black, -1, { parent: tf });
   }
-  tf.position.set(8.4, GROUND + 0.04, 3.0); tf.rotation.y = Math.PI / 2; site.add(tf);
-  colliders.push({ x0: 7.3, x1: 9.5, z0: 2.2, z1: 3.8, y0: GROUND, y1: 1, lvl: -1 });
+  tf.position.set(13.3, GROUND + 0.04, -3.6); site.add(tf);
+  colliders.push({ x0: 12.4, x1: 14.2, z0: -4.7, z1: -2.5, y0: GROUND, y1: 1, lvl: -1 });
   const lounger = (x, z) => { const g = new THREE.Group();
     box(-0.32, 0.32, 0.25, 0.35, -0.95, 0.95, C(0xe9e3d6), -1, { parent: g });
     const back = box(-0.32, 0.32, -0.05, 0.05, -0.7, 0, C(0xe9e3d6), -1, { parent: g }); back.rotation.x = 0.9; back.position.set(0, 0.35, -0.95);
@@ -457,7 +462,7 @@ endExtra(_ex_tr);
   // ---------------- surroundings: neighbour no. 3, streets, lamp post
 const _ex_nb = beginExtra();
   {
-    const nx0 = -0.42, nx1 = 7.9, nz0 = -12.6, nz1 = -4.95, eave = 5.5, ridge = 9.6;
+    const nx0 = -0.42, nx1 = 7.9, nz0 = -13.6, nz1 = -5.95, eave = 5.5, ridge = 9.6;
     box(nx0, nx1, GROUND, eave, nz0, nz1, M.cladding, -1, { collide: true });
     box(nx0 - 0.06, nx1 + 0.06, 2.75, 2.88, nz0 - 0.06, nz1 + 0.06, M.trim, -1);
     const sh = new THREE.Shape(); sh.moveTo(nx0 - 0.4, eave - 0.3); sh.lineTo(nx1 + 0.4, eave - 0.3); sh.lineTo((nx0 + nx1) / 2, ridge); sh.closePath();
@@ -465,9 +470,9 @@ const _ex_nb = beginExtra();
     { const p = rg.attributes.position, uv = rg.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getZ(i) / 2.2, (p.getX(i) + p.getY(i)) / 2.2); }
     const roofN = new THREE.Mesh(rg, M.roof); roofN.position.z = nz0 - 0.3; roofN.castShadow = roofN.receiveShadow = true; site.add(roofN);
     const win = (z0, z1, y0, y1) => box(nx0 - 0.04, nx0 - 0.01, y0, y1, z0, z1, C(0x2d3a44, 0.15, 0.4), -1);
-    win(-11.6, -10.6, 0.7, 2.4); win(-8.2, -7.4, 0, 2.3); win(-6.6, -5.6, 0.7, 2.4); win(-11.6, -10.6, 3.6, 5.1); win(-9.0, -8.0, 3.6, 5.1); win(-6.6, -5.6, 3.6, 5.1);
-    box(nx0 - 0.25, nx0 - 0.04, 2.45, 2.55, -8.4, -7.2, M.trim, -1);
-    box(3.5, 4.0, ridge - 1, ridge + 0.6, -9.6, -9.0, M.cladding, -1);
+    win(-12.6, -11.6, 0.7, 2.4); win(-9.2, -8.4, 0, 2.3); win(-7.6, -6.6, 0.7, 2.4); win(-12.6, -11.6, 3.6, 5.1); win(-10.0, -9.0, 3.6, 5.1); win(-7.6, -6.6, 3.6, 5.1);
+    box(nx0 - 0.25, nx0 - 0.04, 2.45, 2.55, -9.4, -8.2, M.trim, -1);
+    box(3.5, 4.0, ridge - 1, ridge + 0.6, -10.6, -10.0, M.cladding, -1);
   }
 endExtra(_ex_nb);
   // Marie Baronstraat (east): pavement + brick-paved parking + asphalt road; Bernard Leenestraat (north): red brick road
@@ -1091,53 +1096,66 @@ endExtra(_ex_fur);
 {
   const site = levelGroups[-1], leftEdgeX = plotPts[6][0];
   const flat = (x0, x1, z0, z1, mat, top = GROUND + 0.01) => box(x0, x1, top - 0.03, top, z0, z1, mat, -1, { cast: false });
-  // ---------------- garage (drawing 1700733 E, abs bouwsystemen): flat roof, 260 + 40 cm, timber lap boarding
-  // 880 cm deep from the driveway to the back; 446 cm wide between no. 3 and our house, 545 cm where it
-  // passes the rear facade (99 cm return into the back garden).
+  // ---------------- garage (drawing 1700733 E, checked against photos): brick like the house, flat roof 260 + 40 cm
+  // with a white roof edge. Front part (driveway) 545 wide between our gable and no. 3, 419 deep to our rear-facade
+  // line; rear part 446 wide, 461 deep. The roof runs on at 545 over the 99 cm passage beside the rear part.
   {
-    const gx0 = 2.23, gx1 = 11.03, gz0 = -4.91, gz1 = ZO0 + 0.99, H = 2.85, T = 0.12, lv = 0;
-    const W = (axis, f0, f1, s0, s1, ops) => wall(axis, f0, f1, s0, s1, GROUND, H - GROUND, ops, M.garageWood, lv);
-    W('z', gx0, gx0 + T, gz0, ZO0, [{ a: -3.88, b: -1.48, lo: 0, hi: 2.35 }]);        // front: garage door 240
-    W('x', gz0, gz0 + T, gx0, gx1, []);                                                // against no. 3
-    W('z', gx1 - T, gx1, gz0, gz1, [{ a: -3.72, b: -1.84, lo: 0, hi: 2.3 }, { a: -0.36, b: 0.44, lo: 0, hi: 2.3 }]); // rear: double + single door
-    W('x', gz1 - T, gz1, XO1, gx1, [{ a: 8.45, b: 10.33, lo: 0, hi: 2.3 }]);          // garden side: double door 188
-    W('z', XO1, XO1 + T, ZO0, gz1, []);                                               // 99 cm return at the house corner
-    // garage door (closed, anthracite sectional) and wooden doors
-    box(gx0 - 0.02, gx0 + 0.04, GROUND, GROUND + 2.35, -3.88, -1.48, M.garageDoor, lv, { collide: true });
-    box(gx0 - 0.05, gx0, GROUND + 2.35, GROUND + 2.45, -3.95, -1.41, M.trim, lv);
-    box(gx1 - 0.08, gx1 - 0.03, GROUND, GROUND + 2.3, -3.72, -1.84, M.shedDoor, lv, { collide: true });
-    box(gx1 - 0.08, gx1 - 0.03, GROUND, GROUND + 2.3, -0.36, 0.44, M.shedDoor, lv, { collide: true });
-    doorLeaf(8.45, gz1, Math.PI / 2, 0.94, GROUND, lv, M.shedDoor); doorLeaf(10.33, gz1, Math.PI / 2, 0.94, GROUND, lv, M.shedDoor); // garden doors open
+    const gx0 = 2.23, gx1 = 11.03, gz0 = -5.90, gzR = ZO0 - 0.99, H = 2.85, T = 0.2, lv = 0;
+    const W = (axis, f0, f1, s0, s1, ops) => wall(axis, f0, f1, s0, s1, GROUND, H - GROUND, ops, M.cladding, lv);
+    const doorPanel = (axis, plane, a, b) => axis === 'z'
+      ? box(plane - 0.03, plane + 0.03, GROUND, GROUND + 0.42, a, b, M.frame, lv, { collide: true })
+      : box(a, b, GROUND, GROUND + 0.42, plane - 0.03, plane + 0.03, M.frame, lv, { collide: true });
+    W('z', gx0, gx0 + T, gz0, ZO0, [{ a: -4.60, b: -2.18, lo: 0, hi: 2.35 }]);          // front: garage door 240
+    W('x', gz0, gz0 + T, gx0, gx1, []);                                                  // against no. 3
+    W('z', gx1 - T, gx1, gz0, gzR, [{ a: -4.73, b: -2.81, lo: 0, hi: 2.3 }]);            // rear: frosted double door
+    W('x', gzR - T, gzR, XO1, gx1, [{ a: 8.45, b: 10.37, lo: 0, hi: 2.3 }]);             // garden side: glazed double door
+    W('z', XO1 - T, XO1, gzR, ZO0, [{ a: -1.36, b: -0.53, lo: 0, hi: 2.3 }]);            // end of the passage: single door
+    // garage door (anthracite sectional), glazed doors with white frames and a closed bottom panel
+    box(gx0 - 0.02, gx0 + 0.04, GROUND, GROUND + 2.35, -4.60, -2.18, M.garageDoor, lv, { collide: true });
+    windowFill('z', gx1 - 0.1, -4.73, -2.81, GROUND, GROUND + 2.3, lv, { mullions: 1, transom: GROUND + 0.42, sill: false, glass: M.frosted, outside: 1 });
+    doorPanel('z', gx1 - 0.1, -4.73, -2.81);
+    windowFill('x', gzR - 0.1, 8.45, 10.37, GROUND, GROUND + 2.3, lv, { mullions: 1, transom: GROUND + 0.42, sill: false, outside: 1 });
+    doorPanel('x', gzR - 0.1, 8.45, 10.37);
+    box(XO1 - 0.14, XO1 - 0.06, GROUND, GROUND + 2.3, -1.36, -1.30, M.frame, lv); box(XO1 - 0.14, XO1 - 0.06, GROUND + 2.24, GROUND + 2.3, -1.36, -0.53, M.frame, lv);
+    doorLeaf(XO1 - 0.1, -0.53, Math.PI + 0.35, 0.8, GROUND, lv, M.glass, 2.24);          // single glazed door, open
     // concrete floor
-    box(gx0, gx1, GROUND, GROUND + 0.05, gz0, ZO0, M.concrete, lv, { cast: false }); box(XO1, gx1, GROUND, GROUND + 0.05, ZO0, gz1, M.concrete, lv, { cast: false });
-    walkRects.push({ x0: gx0, x1: gx1, z0: gz0, z1: ZO0, y: GROUND + 0.05 }, { x0: XO1, x1: gx1, z0: ZO0 - 0.01, z1: gz1 + 0.15, y: GROUND + 0.05 });
-    // flat roof with white roof trim (40 cm)
-    const top = GROUND + 2.6 + 0.4;
-    const rl = 1;
+    box(gx0 + T, XO1, GROUND, GROUND + 0.05, gz0 + T, ZO0, M.concrete, lv, { cast: false });
+    box(XO1 - 0.01, gx1 - T, GROUND, GROUND + 0.05, gz0 + T, gzR - T, M.concrete, lv, { cast: false });
+    walkRects.push({ x0: gx0 + T, x1: XO1, z0: gz0 + T, z1: ZO0, y: GROUND + 0.05 }, { x0: XO1 - 0.25, x1: gx1 - T, z0: gz0 + T, z1: gzR - T, y: GROUND + 0.05 },
+                   { x0: XO1 - 0.25, x1: XO1 + 0.05, z0: -1.36, z1: -0.53, y: GROUND + 0.05 });
+    // passage under the roof overhang, paved
+    box(XO1, gx1 + 0.3, GROUND, GROUND + 0.04, gzR, ZO0, M.patio, -1, { cast: false });
+    walkRects.push({ x0: XO1, x1: gx1 + 0.3, z0: gzR, z1: ZO0, y: GROUND + 0.04 });
+    // one flat roof over garage and passage: bitumen on top, white soffit underneath, 40 cm white roof edge
+    const top = GROUND + 2.6 + 0.4, rl = 1;
     box(gx0 - 0.05, gx1 + 0.05, GROUND + H - 0.1, top - 0.06, gz0 - 0.05, ZO0, [M.bitumen, M.bitumen, M.bitumen, M.ceiling, M.bitumen, M.bitumen], rl);
-    box(XO1 - 0.0, gx1 + 0.05, GROUND + H - 0.1, top - 0.06, ZO0 - 0.01, gz1 + 0.05, [M.bitumen, M.bitumen, M.bitumen, M.ceiling, M.bitumen, M.bitumen], rl);
     const trim = (x0, x1, z0, z1) => box(x0, x1, GROUND + 2.6, top, z0, z1, M.trim, rl);
-    trim(gx0 - 0.08, gx0 - 0.03, gz0 - 0.08, ZO0); trim(gx1 + 0.03, gx1 + 0.08, gz0 - 0.08, gz1 + 0.08);
-    trim(gx0 - 0.08, gx1 + 0.08, gz0 - 0.08, gz0 - 0.03); trim(XO1, gx1 + 0.08, gz1 + 0.03, gz1 + 0.08);
+    trim(gx0 - 0.08, gx0 - 0.03, gz0 - 0.08, ZO0); trim(gx1 + 0.03, gx1 + 0.08, gz0 - 0.08, ZO0 + 0.05);
+    trim(gx0 - 0.08, gx1 + 0.08, gz0 - 0.08, gz0 - 0.03); trim(XO1, gx1 + 0.08, ZO0, ZO0 + 0.05);
+    // free-standing downpipe at the corner of the overhang, and the heat-pump unit on the gable above the roof
+    { const dp = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, top - GROUND, 10), C(0x9aa0a6, 0.4, 0.5)); dp.position.set(gx1 - 0.08, (top + GROUND) / 2, ZO0 - 0.1); dp.castShadow = true; levelGroups[lv].add(dp);
+      colliders.push({ x0: gx1 - 0.13, x1: gx1 - 0.03, z0: ZO0 - 0.15, z1: ZO0 - 0.05, y0: GROUND, y1: top, lvl: lv }); }
+    box(5.45, 6.3, top - 0.06, top + 0.7, ZO0 - 0.34, ZO0 - 0.02, C(0xdcdcd8, 0.5), rl);
+    box(5.5, 6.25, top + 0.02, top + 0.62, ZO0 - 0.35, ZO0 - 0.34, C(0x6d7276, 0.6, 0.3), rl);
 const _ex_gi = beginExtra();
     // inside: workbench, shelving, bikes
     const gi = new THREE.Group();
     bx(gi, 1.8, 0.05, 0.65, 0, 0.9, 0, C(0xb08a5c)); bx(gi, 1.8, 0.9, 0.05, 0, 0, -0.3, C(0x6d6d6d)); bx(gi, 1.6, 0.6, 0.02, 0, 1.1, -0.31, C(0x9d8f7e));
-    gi.position.set(9.6, GROUND + 0.05, gz0 + 0.45); levelGroups[lv].add(gi);
-    colliders.push({ x0: 8.7, x1: 10.5, z0: gz0, z1: gz0 + 0.8, y0: GROUND, y1: 1.5, lvl: 0 });
-    const shelf = F.storage(1.8); shelf.position.set(4.4, GROUND + 0.05, gz0 + 0.35); levelGroups[lv].add(shelf);
-    colliders.push({ x0: 3.5, x1: 5.3, z0: gz0, z1: gz0 + 0.6, y0: GROUND, y1: 1.5, lvl: 0 });
+    gi.position.set(9.6, GROUND + 0.05, gz0 + T + 0.35); levelGroups[lv].add(gi);
+    colliders.push({ x0: 8.7, x1: 10.5, z0: gz0, z1: gz0 + T + 0.7, y0: GROUND, y1: 1.5, lvl: 0 });
+    const shelf = F.storage(1.8); shelf.position.set(4.6, GROUND + 0.05, gz0 + T + 0.25); levelGroups[lv].add(shelf);
+    colliders.push({ x0: 3.7, x1: 5.5, z0: gz0, z1: gz0 + T + 0.5, y0: GROUND, y1: 1.5, lvl: 0 });
     const bike = (x, z, c) => { const g = new THREE.Group();
       for (const dx of [-0.52, 0.52]) { const w = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.025, 8, 24), M.black); w.position.set(dx, 0.35, 0); g.add(w); }
       bx(g, 1.05, 0.04, 0.04, 0, 0.62, 0, C(c)); bx(g, 0.04, 0.4, 0.04, -0.15, 0.35, 0, C(c)); bx(g, 0.25, 0.05, 0.1, -0.15, 0.85, 0, M.black); bx(g, 0.04, 0.04, 0.5, 0.48, 0.95, 0, M.black);
       g.position.set(x, GROUND + 0.05, z); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); levelGroups[lv].add(g);
       colliders.push({ x0: x - 0.85, x1: x + 0.85, z0: z - 0.15, z1: z + 0.15, y0: GROUND, y1: 1, lvl: 0 }); };
-    bike(7.0, -1.0, 0x2a6f97); bike(7.0, -1.45, 0xb83b3b);
+    bike(4.4, -0.8, 0x2a6f97); bike(4.4, -1.25, 0xb83b3b);
 endExtra(_ex_gi);
-    room('Garage', 0, [[gx0, gx1, gz0, ZO0], [XO1, gx1, ZO0, gz1]], [5.5, -3.0]);
+    room('Garage', 0, [[gx0, XO1, gz0, ZO0], [XO1, gx1, gz0, gzR]], [5.5, -3.6]);
   }
   // driveway to the garage with a parked car (red, as in the photo)
-  flat(leftEdgeX - 1.6, 2.23, -4.91, ZO0, M.paver, GROUND + 0.04);
+  flat(leftEdgeX - 1.6, 2.23, -5.90, ZO0, M.paver, GROUND + 0.04);
 const _ex_car = beginExtra();
   {
     const car = new THREE.Group(), red = C(0xb3202a, 0.35, 0.2), glassD = C(0x1c2630, 0.1, 0.3);
@@ -1147,8 +1165,8 @@ const _ex_car = beginExtra();
     for (const sx of [-1.15, 1.15]) for (const sz of [-0.74, 0.74]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.31, 0.2, 18), M.black); w.rotation.x = Math.PI / 2; w.position.set(sx, 0.31, sz); car.add(w); }
     for (const sz of [-0.55, 0.55]) { bx(car, 0.03, 0.12, 0.25, -1.81, 0.62, sz, C(0xfff6d8, 0.2)); bx(car, 0.03, 0.1, 0.25, 1.81, 0.66, sz, C(0x9a1010, 0.3)); }
     car.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-    car.position.set(-0.15, GROUND + 0.04, -2.7); site.add(car);
-    colliders.push({ x0: -1.95, x1: 1.65, z0: -3.55, z1: -1.85, y0: GROUND, y1: 1.5, lvl: -1 });
+    car.position.set(-0.15, GROUND + 0.04, -3.39); site.add(car);
+    colliders.push({ x0: -1.95, x1: 1.65, z0: -4.24, z1: -2.54, y0: GROUND, y1: 1.5, lvl: -1 });
   }
 endExtra(_ex_car);
 
