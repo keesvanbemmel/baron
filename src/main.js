@@ -423,7 +423,7 @@ endExtra(_ex_pl);
   }
   // terrace behind the house (garden doors on the rear wall)
   flat(6.42, 10.0, -0.45, ZO1, M.patio, GROUND + 0.04, true);
-  flat(11.03, 15.2, -5.75, -0.45, M.patio, GROUND + 0.04, true);                       // patio west of the garage
+  flat(11.03, 18.25, -5.75, -0.45, M.patio, GROUND + 0.04, true);                      // patio west of the garage, to the back boundary
   // plinth around the house
   box(XO0 - 0.02, XO1 + 0.02, GROUND, -0.03, ZO0 - 0.02, ZO1 + 0.02, M.plinth, -1, { cast: false });
 const _ex_tr = beginExtra();
@@ -1130,7 +1130,7 @@ endExtra(_ex_fur);
   // line; rear part 446 wide, 461 deep. The roof runs on at 545 over the 99 cm passage beside the rear part.
   {
     const gx0 = 2.23, gx1 = 11.03, gz0 = -5.90, gzR = ZO0 - 0.99, H = 2.85, T = 0.2, lv = 0;
-    const W = (axis, f0, f1, s0, s1, ops) => wall(axis, f0, f1, s0, s1, GROUND, H - GROUND, ops, M.cladding, lv);
+    const W = (axis, f0, f1, s0, s1, ops) => wall(axis, f0, f1, s0, s1, GROUND, H - 0.1, ops, M.cladding, lv);
     const doorPanel = (axis, plane, a, b) => axis === 'z'
       ? box(plane - 0.03, plane + 0.03, GROUND, GROUND + 0.42, a, b, M.frame, lv, { collide: true })
       : box(a, b, GROUND, GROUND + 0.42, plane - 0.03, plane + 0.03, M.frame, lv, { collide: true });
@@ -1161,9 +1161,7 @@ endExtra(_ex_fur);
     const trim = (x0, x1, z0, z1) => box(x0, x1, GROUND + 2.6, top, z0, z1, M.trim, rl);
     trim(gx0 - 0.08, gx0 - 0.03, gz0 - 0.08, ZO0); trim(gx1 + 0.03, gx1 + 0.08, gz0 - 0.08, ZO0 + 0.05);
     trim(gx0 - 0.08, gx1 + 0.08, gz0 - 0.08, gz0 - 0.03); trim(XO1, gx1 + 0.08, ZO0, ZO0 + 0.05);
-    // free-standing downpipe at the corner of the overhang, and the heat-pump unit on the gable above the roof
-    { const dp = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, top - GROUND, 10), C(0x9aa0a6, 0.4, 0.5)); dp.position.set(gx1 - 0.08, (top + GROUND) / 2, ZO0 - 0.1); dp.castShadow = true; levelGroups[lv].add(dp);
-      colliders.push({ x0: gx1 - 0.13, x1: gx1 - 0.03, z0: ZO0 - 0.15, z1: ZO0 - 0.05, y0: GROUND, y1: top, lvl: lv }); }
+    // heat-pump unit on the gable above the roof
     box(5.45, 6.3, top - 0.06, top + 0.7, ZO0 - 0.34, ZO0 - 0.02, C(0xdcdcd8, 0.5), rl);
     box(5.5, 6.25, top + 0.02, top + 0.62, ZO0 - 0.35, ZO0 - 0.34, C(0x6d7276, 0.6, 0.3), rl);
 const _ex_gi = beginExtra();
