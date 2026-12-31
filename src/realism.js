@@ -80,7 +80,7 @@ const BY_COLOR = {
   0x7d746b: { s: 200, b: 0.15, c: 0.08 },                                                                            // curtains
   0x3e3b38: { s: 50, b: 0.03, r: 0.3, c: 0.2 },                                                                      // worktop
   0x8f9a7a: { s: 0.25, b: 0, c: 0.35 },                                                                              // surrounding land
-  0xb3202a: { s: 2, b: 0, r: 0.1, c: 0.02, rough: 0.22 },                                                            // car paint
+  0xfefefe: { s: 2, b: 0, r: 0.1, c: 0, rough: 0.2 },                                                                // car paint
 };
 
 function patchMaterial(m, p) {

@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockControls.js';
 import { createRealism } from './realism.js';
+import { createMii } from './car.js';
 import { sunAt, sunTimes, NORTH_OFFSET } from './sun.js';
 
 // ---------------------------------------------------------------- constants
@@ -1171,19 +1172,13 @@ const _ex_gi = beginExtra();
 endExtra(_ex_gi);
     room('Garage', 0, [[gx0, XO1, gz0, ZO0], [XO1, gx1, gz0, gzR]], [5.5, -3.6]);
   }
-  // driveway to the garage with a parked car (red, as in the photo)
+  // driveway to the garage with the red SEAT Mii, parked as in the street photo
   flat(leftEdgeX - 1.6, 2.23, -5.90, ZO0, M.paver, GROUND + 0.04);
 const _ex_car = beginExtra();
   {
-    const car = new THREE.Group(), red = C(0xb3202a, 0.35, 0.2), glassD = C(0x1c2630, 0.1, 0.3);
-    bx(car, 3.6, 0.62, 1.66, 0, 0.28, 0, red);
-    const cab = bx(car, 1.95, 0.55, 1.5, 0.15, 0.9, 0, glassD);
-    bx(car, 1.85, 0.06, 1.46, 0.15, 1.45, 0, red);
-    for (const sx of [-1.15, 1.15]) for (const sz of [-0.74, 0.74]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.31, 0.2, 18), M.black); w.rotation.x = Math.PI / 2; w.position.set(sx, 0.31, sz); car.add(w); }
-    for (const sz of [-0.55, 0.55]) { bx(car, 0.03, 0.12, 0.25, -1.81, 0.62, sz, C(0xfff6d8, 0.2)); bx(car, 0.03, 0.1, 0.25, 1.81, 0.66, sz, C(0x9a1010, 0.3)); }
-    car.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-    car.position.set(-0.15, GROUND + 0.04, -3.39); site.add(car);
-    colliders.push({ x0: -1.95, x1: 1.65, z0: -4.24, z1: -2.54, y0: GROUND, y1: 1.5, lvl: -1 });
+    const car = createMii(); car.rotation.y = Math.PI;                          // nose towards the garage, back to the street
+    car.position.set(-0.55, GROUND + 0.04, -1.75); site.add(car);
+    colliders.push({ x0: -2.33, x1: 1.23, z0: -2.6, z1: -0.9, y0: GROUND, y1: 1.4, lvl: -1 });
   }
 endExtra(_ex_car);
 
