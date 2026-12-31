@@ -225,7 +225,7 @@ const segColliders = []; // {ax,az,bx,bz,y0,y1}
 const walkRects = [];   // {x0,x1,z0,z1,y}
 const rooms = [];       // {name,lvl,rects:[[x0,x1,z0,z1]]}
 
-// "extras" = everything that is not the building or the plot (furniture, trees, car, planters, neighbour...).
+// "extras" = everything that is not the building or the plot (furniture, car, planters...).
 // Objects and colliders created between beginExtra() and endExtra() are tagged so they can be toggled.
 function beginExtra() { const seen = new Set(); scene.traverse(o => seen.add(o)); return { seen, c: colliders.length }; }
 function endExtra(t) { scene.traverse(o => { if (!t.seen.has(o)) o.userData.extra = true; }); for (let i = t.c; i < colliders.length; i++) colliders[i].extra = true; }
@@ -460,22 +460,7 @@ const _ex_tr = beginExtra();
   colliders.push({ x0: 12.4, x1: 14.2, z0: -4.7, z1: -2.5, y0: GROUND, y1: 1, lvl: -1 });
 endExtra(_ex_tr);
 
-  // ---------------- surroundings: neighbour no. 3, streets, lamp post
-const _ex_nb = beginExtra();
-  {
-    const nx0 = -0.42, nx1 = 7.9, nz0 = -13.6, nz1 = -5.95, eave = 5.5, ridge = 9.6;
-    box(nx0, nx1, GROUND, eave, nz0, nz1, M.cladding, -1, { collide: true });
-    box(nx0 - 0.06, nx1 + 0.06, 2.75, 2.88, nz0 - 0.06, nz1 + 0.06, M.trim, -1);
-    const sh = new THREE.Shape(); sh.moveTo(nx0 - 0.4, eave - 0.3); sh.lineTo(nx1 + 0.4, eave - 0.3); sh.lineTo((nx0 + nx1) / 2, ridge); sh.closePath();
-    const rg = new THREE.ExtrudeGeometry(sh, { depth: nz1 - nz0 + 0.6, bevelEnabled: false });
-    { const p = rg.attributes.position, uv = rg.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getZ(i) / 2.2, (p.getX(i) + p.getY(i)) / 2.2); }
-    const roofN = new THREE.Mesh(rg, M.roof); roofN.position.z = nz0 - 0.3; roofN.castShadow = roofN.receiveShadow = true; site.add(roofN);
-    const win = (z0, z1, y0, y1) => box(nx0 - 0.04, nx0 - 0.01, y0, y1, z0, z1, C(0x2d3a44, 0.15, 0.4), -1);
-    win(-12.6, -11.6, 0.7, 2.4); win(-9.2, -8.4, 0, 2.3); win(-7.6, -6.6, 0.7, 2.4); win(-12.6, -11.6, 3.6, 5.1); win(-10.0, -9.0, 3.6, 5.1); win(-7.6, -6.6, 3.6, 5.1);
-    box(nx0 - 0.25, nx0 - 0.04, 2.45, 2.55, -9.4, -8.2, M.trim, -1);
-    box(3.5, 4.0, ridge - 1, ridge + 0.6, -10.6, -10.0, M.cladding, -1);
-  }
-endExtra(_ex_nb);
+  // ---------------- surroundings: streets, lamp post
   // Marie Baronstraat (east): pavement + brick-paved parking + asphalt road; Bernard Leenestraat (north): red brick road
   flat(-4.6, leftEdgeX, -40, 15.3, M.tileGrey, GROUND - 0.005);
   flat(-9.3, -4.6, -40, 15.3, M.paver, GROUND - 0.005);
