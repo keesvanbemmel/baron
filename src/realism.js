@@ -63,9 +63,9 @@ function reliefMaps(tex, sign, depth) {
 // grain = wood grain axis (1 x, 2 y, 3 z), rib = corduroy ribs per metre, sss = light through leaves.
 const MAPPED = { cladding: [-1, 2.2], roof: [1, 3], garageWood: [1, 1.6], fence: [1, 2], paver: [1, 1.6], patio: [1, 2.2], floorGrey: [-1, 1.4],
   wallTileW: [1, 1.6], wallTileD: [-1, 1.6], tileWarm: [1, 1.4], tileGrey: [1, 1.4], oak: [1, 0.7], stairWood: [1, 0.7], ply: [1, 0.6],
-  gravel: [1, 1.4], redRoad: [1, 1.6], asphalt: [1, 1.2], grass: [1, 1.6], carpet: [1, 1], garageDoor: [1, 1] };
+  gravel: [1, 1.4], redRoad: [1, 1.6], asphalt: [1, 1.2], grass: [1, 1.6], carpet: [1, 1], planks: [1, 0.45], garageDoor: [1, 1] };
 const NAMED = {
-  plaster: { s: 160, b: 0.012, c: 0.015 }, ceiling: { s: 160, b: 0.015, c: 0.01 }, pour: { s: 3, b: 0.004, r: 0.35, c: 0.05 },
+  terracotta: { s: 160, b: 0.012, c: 0.03 }, plaster: { s: 160, b: 0.012, c: 0.015 }, ceiling: { s: 160, b: 0.015, c: 0.01 }, pour: { s: 3, b: 0.004, r: 0.35, c: 0.05 },
   hedge: { s: 26, b: 0.7, c: 0.4, sss: 0.5 }, beech: { s: 26, b: 0.7, c: 0.4, sss: 0.4 }, bitumen: { s: 90, b: 0.3, c: 0.1 }, concrete: { s: 40, b: 0.15, c: 0.12 },
 };
 const BY_COLOR = {
@@ -392,7 +392,8 @@ export function createRealism({ renderer, scene, camera, sun, hemi, roomLights, 
       ao.updatePdMaterial({ lumaPhi: 1.5, depthPhi: 2, normalPhi: 3, radius: 9, rings: 3, samples: 24 }); ao.blendIntensity = 0.95;
       // the occlusion pass ignores clipping planes: draw the clipped roof parts separately, with their planes
       const clippedOf = o => [].concat(o.material).find(m => m.clippingPlanes?.length), clipped = [];
-      scene.traverse(o => { if (o.isMesh && clippedOf(o)) { const nm = c => new THREE.MeshNormalMaterial({ blending: THREE.NoBlending, clippingPlanes: c.clippingPlanes, clipIntersection: c.clipIntersection }); clipped.push([o, Array.isArray(o.material) ? o.material.map(nm) : nm(o.material)]); } });
+      scene.traverse(o => { if (o.isMesh && clippedOf(o)) { const nm = c => new THREE.MeshNormalMaterial({ blending: THREE.NoBlending, side: THREE.FrontSide, clippingPlanes: c.clippingPlanes, clipIntersection: c.clipIntersection }); clipped.push([o, Array.isArray(o.material) ? o.material.map(nm) : nm(o.material)]); } });
+      ao.normalMaterial.side = THREE.DoubleSide;                                   // cloth and leaves count from both sides
       const over = ao._renderOverride.bind(ao);
       ao._renderOverride = (r, mat, target, ...rest) => {
         const keep = clipped.map(([o]) => [o.material, o.layers.mask]); clipped.forEach(([o]) => { o.layers.mask = 0; }); over(r, mat, target, ...rest);

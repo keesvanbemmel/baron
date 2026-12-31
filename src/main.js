@@ -136,6 +136,14 @@ const texWallWhite = texRect(() => `rgb(${238 + rnd(-3, 3)},${238 + rnd(-3, 3)},
 const texWallDark = texRect(() => `rgb(${98 + rnd(-4, 4)},${100 + rnd(-4, 4)},${97 + rnd(-4, 4)})`, '#7c7d7a', 2, 4, 1.2, 1);
 // back garden: grey concrete tiles 60x60 (2 x 2 per 1.2 m texture)
 const texPatio = texRect(() => { const v = rnd(-9, 9); return `rgb(${122 + v},${123 + v},${120 + v})`; }, '#5f605d', 2, 2, 1.2, 1);
+// upstairs floor: wide smoked-oak planks in mixed browns, laid lengthwise
+const texPlanks = canvasTex(1536, (g, s) => {
+  for (let i = 0; i < 13; i++) { const x = i * s / 13, cut = [0, ((i * 0.38) % 0.8 + 0.1) * s, s];
+    for (let k = 0; k < 2; k++) { const v = rnd(-14, 14), w = rnd(-4, 6); g.fillStyle = `rgb(${150 + v + w},${120 + v},${92 + v - w})`; g.fillRect(x, cut[k], s / 13, cut[k + 1] - cut[k]);
+      for (let q = 0; q < 26; q++) { g.strokeStyle = `rgba(60,36,18,${rnd(0.04, 0.16)})`; g.lineWidth = rnd(0.6, 2); const a = x + rnd(2, s / 13 - 2); g.beginPath(); g.moveTo(a, cut[k]); g.bezierCurveTo(a + rnd(-7, 7), cut[k] + 90, a + rnd(-7, 7), cut[k + 1] - 90, a + rnd(-3, 3), cut[k + 1]); g.stroke(); }
+      g.fillStyle = 'rgba(35,22,12,0.7)'; g.fillRect(x, cut[k], s / 13, 1.5); }
+    g.fillRect(x, 0, 1.8, s); }
+}, 2.4);
 const texPaver = texTile(() => `rgb(${168 + rnd(-10, 10)},${160 + rnd(-10, 10)},${150 + rnd(-10, 10)})`, '#77736c', 1.2);
 const texGrass = canvasTex(256, (g, s) => {
   g.fillStyle = '#5d8a3a'; g.fillRect(0, 0, s, s);
@@ -191,6 +199,8 @@ const M = {
   solar: std({ map: texSolar, roughness: 0.25, metalness: 0.4 }),
   concrete: std({ color: 0xa7a49d, roughness: 0.95 }),
   patio: std({ map: texPatio, roughness: 0.9 }),
+  planks: std({ map: texPlanks, roughness: 0.55 }),
+  terracotta: std({ color: 0xad7b66, roughness: 0.95 }),
   frosted: new THREE.MeshPhysicalMaterial({ color: 0xe8eef0, roughness: 0.6, transparent: true, opacity: 0.85 }),
   floorGrey: std({ map: texFloorGrey, roughness: 0.6 }),
   wallTileW: std({ map: texWallWhite, roughness: 0.55 }),
@@ -588,15 +598,15 @@ function ceilingWithHole(lv, y0, y1, extra = []) {
 // ================================================================= FIRST FLOOR (level 1)
 {
   const lv = 1, B = L1;
-  floorRect(0, 2.72, 0, 2.67, B, M.oak, lv);                 // bedroom 3
-  floorRect(1.70, 2.72, 2.67, 3.70, B, M.oak, lv);
-  floorRect(2.84, IN_W, 0, 3.70, B, M.oak, lv);              // bedroom 2
+  floorRect(0, 2.72, 0, 2.67, B, M.planks, lv);                 // bedroom 3
+  floorRect(1.70, 2.72, 2.67, 3.70, B, M.planks, lv);
+  floorRect(2.84, IN_W, 0, 3.70, B, M.planks, lv);              // bedroom 2
   floorRect(0, 1.05, 2.79, 3.70, B, M.floorGrey, lv);        // toilet
-  floorRect(0, 3.87, 3.83, 5.30, B, M.oak, lv);              // landing
-  floorRect(2.65, 3.87, 5.30, 6.40, B, M.oak, lv);
+  floorRect(0, 3.87, 3.83, 5.30, B, M.planks, lv);              // landing
+  floorRect(2.65, 3.87, 5.30, 6.40, B, M.planks, lv);
   floorRect(3.98, IN_W, 3.83, 7.55, B, M.floorGrey, lv);     // bathroom (Mosa 60x60 mosgrijs)
   floorRect(0, IN_W, 6.54, IN_L, B, M.carpet, lv);           // bedroom 1
-  floorRect(0, 3.87, 6.40, 6.54, B, M.oak, lv);
+  floorRect(0, 3.87, 6.40, 6.54, B, M.planks, lv);
   floorRect(3.87, IN_W, 7.55, 7.66, B, M.carpet, lv, false);
   walkRects.push({ x0: 0, x1: 6, z0: 3.6, z1: 3.9, y: B }, { x0: 3.8, x1: 4.05, z0: 4.88, z1: 5.78, y: B }, { x0: 2.9, x1: 3.85, z0: 6.35, z1: 6.6, y: B });
 
@@ -624,7 +634,7 @@ function ceilingWithHole(lv, y0, y1, extra = []) {
   W('x', 6.40, 6.54, 0, 3.87, [{ a: 2.90, b: 3.85, lo: 0, hi: 2.3 }]);   // landing | bedroom 1
   doorLeaf(0.95, 3.83, Math.PI / 2, 0.82, B, lv);
   doorLeaf(1.75, 3.70, -Math.PI / 2, 0.88, B, lv);
-  doorLeaf(3.80, 3.70, -Math.PI / 2, 0.88, B, lv);
+  doorLeaf(2.90, 3.70, -Math.PI / 2, 0.88, B, lv);                    // opens against the wardrobe wall (photo)
   doorLeaf(3.87, 4.88, Math.PI, 0.88, B, lv);                      // bathroom door opens onto the landing
   doorLeaf(2.90, 6.54, Math.PI / 2, 0.93, B, lv);
   // railings around the stair hole
@@ -1072,9 +1082,53 @@ place(F.bed(0.9, 2.0, 0x7aa3c9), 0.5, 1.5, R.S, 1);               // bedroom 3: 
 place(F.desk(1.2, 0.6), 1.6, 0.32, R.S, 1);
 place(F.wardrobe(1.0, 0.6), 2.42, 1.55, R.W, 1);
 place(F.rug(1.2, 0.8, 0xd5b46a), 1.4, 1.9, 0, 1, false);
-place(F.bed(1.6, 2.1, 0xc9b9a0), 3.9, 1.6, R.E, 1);                // bedroom 2: double bed, head against bedroom 3 wall
-place(F.nightstand(), 3.1, 0.55, R.E, 1); place(F.nightstand(), 3.1, 2.65, R.E, 1);
-place(F.wardrobe(1.6, 0.6), 5.1, 3.38, R.N, 1);
+// ---- bedroom 2, after the photos: large pieces only
+{
+  const lv = 1, green = C(0x8b9d96, 0.6), dark = C(0x59645f, 0.65), pine = C(0xb98552, 0.6), white = C(0xf1f0ec, 0.5), knob = C(0xe9e6df, 0.4);
+  // pieces are given in room coordinates; every piece gets its own collider
+  const piece = (fn, collide = true) => { const g = new THREE.Group(); fn((x0, x1, y0, y1, z0, z1, m) => bx(g, x1 - x0, y1 - y0, z1 - z0, (x0 + x1) / 2, y0, (z0 + z1) / 2, m), g); return place(g, 0, 0, 0, lv, collide); };
+  // low cabin bed (209 x 99 x 116 cm) along the garden-side wall: pine frame, white panels, mattress near the floor
+  const bx0 = 4.98, bx1 = 5.97, bz0 = 1.58, bz1 = 3.67;
+  piece((b) => {
+    for (const x of [bx0, bx1 - 0.06]) for (const z of [bz0, bz1 - 0.06]) b(x, x + 0.06, 0, 1.16, z, z + 0.06, pine);
+    for (const x of [bx0 + 0.01, bx1 - 0.05]) { b(x, x + 0.04, 1.09, 1.15, bz0, bz1, pine); b(x, x + 0.04, 0.02, 0.08, bz0, bz1, pine); b(x + 0.012, x + 0.028, 0.08, 0.36, bz0, bz1, white); b(x, x + 0.04, 0.36, 0.41, bz0, bz1, pine); }
+    for (const z of [bz0 + 0.01, bz1 - 0.05]) { b(bx0, bx1, 1.09, 1.15, z, z + 0.04, pine); b(bx0 + 0.05, bx1 - 0.05, 0.08, 1.05, z + 0.012, z + 0.028, white); }
+    b(bx0 + 0.06, bx1 - 0.06, 0.12, 0.34, bz0 + 0.06, bz1 - 0.06, C(0xf6f4ef, 1)); b(bx0 + 0.1, bx1 - 0.1, 0.34, 0.42, bz0 + 0.1, bz0 + 0.95, C(0xf0ebe2, 1));
+  });
+  // cloths over the bed: white and old-pink on top, a pink blanket with stars down the side
+  { const cloth = (w, h, nx, ny, mat, f) => { const g = new THREE.PlaneGeometry(1, 1, nx, ny), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = f(p.getX(i) + 0.5, p.getY(i) + 0.5); p.setXYZ(i, ...v); } g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; levelGroups[lv].add(m); };
+    const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#d9a3a8'; g.fillRect(0, 0, 512, 256); g.fillStyle = '#ecd3d2';
+    for (let i = 0; i < 26; i++) { const x = 24 + (i * 97) % 470, y = 20 + (i * 61) % 220, r = 7 + (i * 5) % 8; g.beginPath(); for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5, q = k % 2 ? r * 0.45 : r; g.lineTo(x + q * Math.sin(a), y - q * Math.cos(a)); } g.fill(); }
+    const stars = new THREE.CanvasTexture(c); stars.colorSpace = THREE.SRGBColorSpace;
+    const fabric = (color, map) => new THREE.MeshStandardMaterial({ color, map: map ?? null, roughness: 0.95, side: THREE.DoubleSide }), top = L1 + 1.18, zm = 2.72;
+    const sag = (u, v) => 0.09 * (Math.sin(Math.PI * u) * Math.sin(Math.PI * v)) ** 1.6 - 0.006 * Math.sin(u * 23 + v * 9);
+    cloth(1, 1, 24, 24, fabric(0xf0efec), (u, v) => [bx0 - 0.02 + u * 1.01, top - sag(u, v), bz0 - 0.02 + v * (zm - bz0 + 0.04)]);
+    cloth(1, 1, 24, 24, fabric(0xc98f84), (u, v) => [bx0 - 0.02 + u * 1.01, top + 0.004 - sag(u, v), zm + v * (bz1 - zm)]);
+    cloth(1, 1, 40, 12, fabric(0xffffff, stars), (u, v) => [bx0 - 0.03 - 0.014 * (1 - v) * (1 + Math.sin(u * 38)), top + 0.006 - (1 - v) * 1.08, bz1 - 0.02 - u * 1.42]);
+    cloth(1, 1, 30, 4, fabric(0xf0efec), (u, v) => [bx0 + u * 0.99, top - v * (0.14 + 0.05 * Math.sin(u * 9)), bz0 - 0.03 - 0.01 * Math.sin(u * 30)]); }
+  // two storage steps at the foot of the bed
+  piece(b => { b(5.46, 5.97, 0, 0.72, 0.98, 1.54, pine); b(5.0, 5.46, 0, 0.36, 0.98, 1.54, pine); for (const [x0, x1, y] of [[5.5, 5.93, 0.36], [5.5, 5.93, 0.05], [5.04, 5.42, 0.05]]) b(x0, x1, y, y + 0.27, 0.972, 0.98, C(0x6a5138, 0.8)); });
+  // tall plank wardrobe beside the door, desk with drawers and leather stool, chest of drawers in the corner
+  piece(b => { b(2.86, 3.44, 0.06, 1.97, 1.32, 2.76, dark); b(2.86, 3.42, 0, 0.06, 1.36, 2.72, C(0x2f3634)); b(2.85, 3.47, 1.97, 2.0, 1.3, 2.78, dark);
+    for (let i = 1; i < 8; i++) b(3.44, 3.442, 0.08, 1.95, 1.32 + i * 0.18 - (i === 4 ? 0.004 : 0.0015), 1.32 + i * 0.18 + (i === 4 ? 0.004 : 0.0015), C(0x1f2423));
+    for (const z of [1.78, 2.1]) b(3.445, 3.475, 0.93, 0.965, z, z + 0.2, dark); });
+  piece(b => { b(2.86, 3.38, 0.73, 0.76, 0.05, 1.27, green); b(2.88, 3.36, 0, 0.73, 0.06, 0.09, green); b(2.88, 3.36, 0, 0.73, 0.84, 1.26, green);
+    for (let i = 0; i < 4; i++) { b(3.36, 3.372, 0.06 + i * 0.165, 0.21 + i * 0.165, 0.86, 1.24, green); b(3.372, 3.392, 0.125 + i * 0.165, 0.145 + i * 0.165, 1.04, 1.06, knob); } });
+  piece((b, g) => { cyl(g, 0.17, 0.1, 3.72, 0.4, 0.5, C(0xa8602f, 0.5), 24); for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const l = cyl(g, 0.018, 0.42, 3.72 + x * 0.12, 0, 0.5 + z * 0.12, C(0xc79d6b, 0.6), 8); l.rotation.set(-z * 0.14, 0, x * 0.14); } });
+  piece(b => { b(5.36, 5.86, 0, 1.12, 0.03, 0.45, green); for (let i = 0; i < 6; i++) { b(5.39, 5.83, 0.06 + i * 0.175, 0.22 + i * 0.175, 0.45, 0.462, green); b(5.56, 5.66, 0.13 + i * 0.175, 0.15 + i * 0.175, 0.462, 0.482, green); } });
+  // radiator under the window, wall shelf, bouclé storage pouf by the door
+  piece(b => { b(3.93, 4.83, 0.12, 0.78, 0.05, 0.16, white); b(3.95, 4.81, 0.775, 0.785, 0.06, 0.15, C(0xc9c9c6)); });
+  piece(b => { b(4.92, 5.34, 1.24, 1.265, 0.01, 0.17, pine); for (const x of [4.98, 5.26]) b(x, x + 0.02, 1.12, 1.24, 0.01, 0.12, pine); }, false);
+  piece((b, g) => { const s = new THREE.Shape(); s.absarc(0.16, 0, 0.18, -Math.PI / 2, Math.PI / 2); s.absarc(-0.16, 0, 0.18, Math.PI / 2, Math.PI * 1.5);
+    for (const [y, h] of [[0, 0.32], [0.34, 0.06]]) { const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: h - 0.03, bevelSize: 0.02, bevelThickness: 0.015, bevelSegments: 3, curveSegments: 20 }), C(0xece8e0, 1)); m.rotation.x = -Math.PI / 2; m.position.set(4.5, y + 0.015, 3.43); m.castShadow = m.receiveShadow = true; g.add(m); } });
+  // sheepskin rug
+  { const s = new THREE.Shape(); for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI * 2, r = 1 + 0.05 * Math.sin(a * 3) + 0.04 * Math.sin(a * 7 + 1); s[i ? 'lineTo' : 'moveTo'](0.29 * r * Math.cos(a), 0.5 * r * Math.sin(a)); }
+    const g = new THREE.ExtrudeGeometry(s, { depth: 0.02, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 3 }), m = new THREE.Mesh(g, C(0xf2eee6, 1)); m.rotation.x = -Math.PI / 2; m.position.set(4.42, L1 + 0.02, 2.5); m.receiveShadow = true; levelGroups[lv].add(m); }
+  // woven pendant lamp in tiers
+  { const pts = [[0.05, 0.36], [0.09, 0.3], [0.13, 0.22], [0.1, 0.19], [0.19, 0.13], [0.14, 0.1], [0.23, 0.04], [0.17, 0]].map(([x, y]) => new THREE.Vector2(x, y));
+    const m = new THREE.Mesh(new THREE.LatheGeometry(pts, 32), new THREE.MeshStandardMaterial({ color: 0xa88656, roughness: 0.9, side: THREE.DoubleSide, emissive: 0xffa850, emissiveIntensity: 0.18 })); m.position.set(4.35, L1 + 1.92, 1.75); levelGroups[lv].add(m);
+    box(4.346, 4.354, L1 + 2.28, L1 + CEIL, 1.746, 1.754, M.black, lv, { cast: false }); }
+}
 place(F.toilet(), 0.62, 3.08, R.S, 1);
 place(F.basin(0.36, 0.25), 0.16, 3.42, R.E, 1);
 // Bathroom — Van Wanrooij order 77569 (drawing 'Badkamer Type C', 1990 x 3745):
@@ -1196,6 +1250,13 @@ endExtra(_ex_car);
   wall('z', 3.98, 3.98 + T, 6.60, 7.55, B, CEIL, [], M.wallTileD, 1, false);
   wall('x', 3.83, 3.83 + T, 3.98, IN_W, B, CEIL, [], M.wallTileW, 1, false);
   wall('x', 7.55 - T, 7.55, 3.98, IN_W, B, CEIL, [], M.wallTileD, 1, false);
+  // bedroom 2: terracotta walls, white skirting and door frame, dark window sills, air conditioning
+  { const P = 0.008, t = M.terracotta, x0 = 2.84, x1 = IN_W, z1 = 3.70, w1 = [{ a: 3.94, b: 4.81, lo: 0.85, hi: 2.45 }], w2 = [{ a: 0.46, b: 1.33, lo: 0.85, hi: 2.45 }], dr = [{ a: 2.90, b: 3.80, lo: 0, hi: 2.3 }];
+    wall('x', 0, P, x0, x1, B, CEIL, w1, t, 1, false); wall('z', x1 - P, x1, 0, z1, B, CEIL, w2, t, 1, false); wall('z', x0, x0 + P, 0, z1, B, CEIL, [], t, 1, false); wall('x', z1 - P, z1, x0, x1, B, CEIL, dr, t, 1, false);
+    const s = 0.02, h = 0.09, w = M.trim; box(x0, x1, B, B + h, 0, s, w, 1); box(x1 - s, x1, B, B + h, 0, z1, w, 1); box(x0, x0 + s, B, B + h, 0, z1, w, 1); box(3.88, x1, B, B + h, z1 - s, z1, w, 1);
+    box(3.80, 3.88, B, B + 2.38, z1 - s, z1, w, 1); box(2.85, 2.90, B, B + 2.38, z1 - s, z1, w, 1); box(2.85, 3.88, B + 2.30, B + 2.38, z1 - s, z1, w, 1);
+    box(3.90, 4.85, B + 0.83, B + 0.855, -0.24, 0.04, C(0x1e2224, 0.25), 1); box(x1 - 0.04, x1 + 0.24, B + 0.83, B + 0.855, 0.42, 1.37, C(0x1e2224, 0.25), 1);
+    box(2.92, 3.74, B + 2.2, B + 2.5, 0.01, 0.23, C(0xf4f4f2, 0.4), 1); box(2.95, 3.71, B + 2.21, B + 2.235, 0.225, 0.235, C(0x8d8f8f, 0.5), 1); }
   // toilets (both floors): white wall tiles to 1.50 m
   for (const [lv, x1, base, door] of [[0, 1.10, L0, [0.15, 0.95]], [1, 1.05, L1, [0.10, 0.95]]]) {
     wall('z', 0, T, 2.79, 3.70, base, 1.5, [], M.wallTileW, lv, false);
