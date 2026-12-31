@@ -152,7 +152,8 @@ const texPly = canvasTex(256, (g, s) => {
 const std = (o) => new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.85 }, o));
 const M = {
   cladding: std({ map: texCladding, roughness: 0.9 }),
-  plaster: std({ color: 0xf3f1ec }),
+  plaster: std({ color: 0xe7e7e5 }),
+  pour: std({ color: 0xa9a69f, roughness: 0.28 }),     // seamless poured floor downstairs
   ceiling: std({ color: 0xfafaf8 }),
   roof: std({ map: texRoof, roughness: 0.8 }),
   roofUnder: std({ color: 0xcdb08a, map: texPly }),
@@ -494,15 +495,15 @@ endExtra(_ex_lamp);
   const lv = 0, B = L0, H = L1; // walls from 0 to 2.9 (incl. floor package above)
   // floor slab & finishes
   box(XO0, XO1, -0.15, -0.02, ZO0, ZO1, M.slabEdge, lv, { cast: false });
-  floorRect(0, IN_W, 0, 2.67, B, M.oak, lv);                 // kitchen
-  floorRect(2.77, IN_W, 2.67, 6.54, B, M.oak, lv);           // living (middle)
-  floorRect(0, IN_W, 6.54, IN_L, B, M.oak, lv);              // living (front)
-  floorRect(0, 2.67, 3.83, 6.41, B, M.tileGrey, lv);         // hall + stair foot
-  floorRect(1.44, 2.67, 3.24, 3.83, B, M.tileGrey, lv);
+  floorRect(0, IN_W, 0, 2.67, B, M.pour, lv);                 // kitchen
+  floorRect(2.77, IN_W, 2.67, 6.54, B, M.pour, lv);           // living (middle)
+  floorRect(0, IN_W, 6.54, IN_L, B, M.pour, lv);              // living (front)
+  floorRect(0, 2.67, 3.83, 6.41, B, M.pour, lv);         // hall + stair foot
+  floorRect(1.44, 2.67, 3.24, 3.83, B, M.pour, lv);
   walkRects.push({ x0: 0, x1: IN_W, z0: 0, z1: IN_L, y: 0 });   // thresholds (walls still block)
   floorRect(0, 1.10, 2.79, 3.70, B, M.floorGrey, lv);        // toilet
-  floorRect(1.44, 2.67, 2.79, 3.19, B, M.tileGrey, lv);      // meter cupboard
-  floorRect(2.34, 5.63, IN_L, 11.63, B, M.oak, lv);          // bay window
+  floorRect(1.44, 2.67, 2.79, 3.19, B, M.pour, lv);      // meter cupboard
+  floorRect(2.34, 5.63, IN_L, 11.63, B, M.pour, lv);          // bay window
   walkRects.push({ x0: -0.42, x1: 0.02, z0: 4.13, z1: 5.07, y: 0 }); // front door threshold
   walkRects.push({ x0: 5.98, x1: 6.45, z0: 1.35, z1: 2.20, y: 0 });  // garden door thresholds
   walkRects.push({ x0: 5.98, x1: 6.45, z0: 8.00, z1: 8.85, y: 0 });
@@ -553,7 +554,6 @@ endExtra(_ex_lamp);
   W('x', 6.41, 6.54, 0, 2.77);                                          // stairs | living
   doorLeaf(0.95, 3.83, Math.PI / 2, 0.78, B, lv);                       // toilet
   doorLeaf(1.6, 3.24, Math.PI / 2 - 0.3, 0.88, B, lv);                  // meter cupboard
-  doorLeaf(2.77, 4.90, -0.2, 0.93, B, lv, glassDoorMat());              // hall → living
   box(1.62, 2.65, B, 2.3, 5.04, 5.07, M.doorWhite, lv);                 // cupboard door (closed)
 
   // ceiling (bottom of first floor package) — with stair hole
@@ -955,6 +955,22 @@ F.dresser = (w = 1.2, mirror = true) => { const g = new THREE.Group(); bx(g, w, 
   if (mirror) bx(g, 0.6, 0.8, 0.02, 0, 1.2, -0.2, C(0xdde7ea, 0.05, 0.6)); return g; };
 F.barStool = () => { const g = new THREE.Group(); cyl(g, 0.2, 0.02, 0, 0, 0, M.metal, 16); cyl(g, 0.025, 0.62, 0, 0.02, 0, M.metal, 8);
   cyl(g, 0.19, 0.06, 0, 0.64, 0, C(0x4a4a4a, 0.6), 18); bx(g, 0.34, 0.25, 0.04, 0, 0.7, -0.17, C(0x4a4a4a, 0.6)); return g; };
+F.chaiseSofa = (w, d, chaise, c) => { const g = new THREE.Group(), m = C(c, 1), mc = C(c + 0x060606, 1);   // chaise on the local -x end
+  bx(g, w, 0.4, d, 0, 0, 0, m); bx(g, w, 0.42, 0.22, 0, 0.4, -d / 2 + 0.11, m);
+  bx(g, 0.16, 0.2, d, w / 2 - 0.08, 0.4, 0, m); bx(g, 0.16, 0.2, d, -w / 2 + 0.08, 0.4, 0, m);
+  bx(g, 0.92, 0.4, chaise, -w / 2 + 0.46, 0, d / 2 + chaise / 2, m);
+  for (let i = 0; i < 3; i++) bx(g, (w - 0.32) / 3 - 0.02, 0.1, d - 0.26, -w / 2 + 0.16 + (i + 0.5) * (w - 0.32) / 3, 0.4, 0.06, mc);
+  bx(g, 0.88, 0.1, chaise + 0.02, -w / 2 + 0.46, 0.4, d / 2 + chaise / 2 - 0.02, mc);
+  for (const x of [-0.6, 0.1, 0.75]) bx(g, 0.48, 0.42, 0.14, x, 0.48, -d / 2 + 0.3, C(0xece6da, 1));
+  return g; };
+F.diningChair = () => { const g = new THREE.Group(), m = C(0x6b4c38, 0.9);
+  for (const [x, z] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]) bx(g, 0.02, 0.44, 0.02, x, 0, z, M.black);
+  bx(g, 0.5, 0.1, 0.48, 0, 0.42, 0, m); const back = bx(g, 0.5, 0.4, 0.08, 0, 0.5, -0.22, m); back.rotation.x = -0.12; return g; };
+F.diningTable2 = (w, d) => { const g = new THREE.Group();
+  bx(g, w, 0.06, d, 0, 0.72, 0, C(0x7a5536, 0.6));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) bx(g, 0.09, 0.72, 0.09, sx * (w / 2 - 0.15), 0, sz * (d / 2 - 0.12), C(0x2a2c2e, 0.5));
+  for (const x of [-0.72, 0, 0.72]) { const a = F.diningChair(); a.position.set(x, 0, -d / 2 - 0.12); g.add(a); const b = F.diningChair(); b.position.set(x, 0, d / 2 + 0.12); b.rotation.y = Math.PI; g.add(b); }
+  return g; };
 F.radiator = (w = 1.0) => { const g = new THREE.Group(); bx(g, w, 0.5, 0.08, 0, 0.15, 0, M.white); return g; };
 
 function place(obj, x, z, rot, lvl, collide = true, yOff = 0) {
@@ -979,8 +995,9 @@ const _ex_fur = beginExtra();
   const K = (x0, x1, y0, y1, z0, z1, m, collide = true) => box(x0, x1, y0, y1, z0, z1, m, 0, { collide });
   // ---- island 3076 x 976, 1422 from the garden-door wall, cabinets on the gable side, seating overhang towards the hall
   const ix0 = 1.502, ix1 = 4.578, iz0 = 0.87, iz1 = 1.846, cz = 1.47, P = 0.038;
-  K(ix0 + P, ix1 - P, 0, 0.122, iz0 + 0.06, cz - 0.02, steel, false);                 // plinth
-  K(ix0 + P, ix1 - P, 0.122, 0.89, iz0, cz, kW);                                    // cabinets (fronts face the gable wall)
+  K(ix0 + P, ix1 - P, 0, 0.122, iz0 + 0.06, iz1 - 0.06, steel, false);               // plinth
+  K(ix0 + P, ix1 - P, 0.122, 0.89, iz0, iz1, kW);                                   // cabinets, white gloss fronts on both sides
+  for (let i = 0; i <= 5; i++) { const x = ix0 + P + i * 0.6; K(x - 0.002, x + 0.002, 0.122, 0.89, iz1, iz1 + 0.003, gap, false); }
   K(ix0, ix0 + P, 0, 0.89, iz0, iz1, kW); K(ix1 - P, ix1, 0, 0.89, iz0, iz1, kW);     // 38 mm side panels
   K(ix0, ix1, 0.89, 0.95, iz0, iz1, kTop);                                           // ceramic worktop
   const fz = iz0 - 0.003;
@@ -1002,9 +1019,7 @@ const _ex_fur = beginExtra();
   { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.36, 12), steel); t.position.set(sx, 1.13, 1.43); levelGroups[0].add(t);
     const sp = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.014, 8, 16, Math.PI), steel); sp.rotation.y = Math.PI / 2; sp.position.set(sx, 1.31, 1.33); levelGroups[0].add(sp); }
   // ceiling extractor unit 100 cm (Siemens plafondunit) above the hob
-  K(hx - 0.5, hx + 0.5, CEIL - 0.04, CEIL - 0.001, 0.96, 1.46, C(0xe9e9e6, 0.3, 0.2), false);
-  // bar stools on the overhang
-  for (const x of [2.35, 3.05, 3.75]) place(F.barStool(), x, 2.08, Math.PI, 0);
+  K(hx - 0.5, hx + 0.5, 2.27, 2.299, 0.96, 1.46, C(0xd9d9d6, 0.3, 0.2), false);   // in the underside of the ceiling box
   // ---- run along the street-side wall (from the gable): filler 158, low unit 1200 under the window, oven column 600,
   //      filler 32, fridge-freezer column 600, filler 100. Tall units 2.09 m.
   const d = 0.6, fx = d + 0.003, z = [0, 0.158, 1.358, 1.958, 1.99, 2.59, 2.67];
@@ -1029,23 +1044,37 @@ const _ex_fur = beginExtra();
 
 place(F.toilet(), 0.70, 3.08, R.S, 0);
 place(F.basin(0.36, 0.25), 0.16, 3.42, R.E, 0);
-place(F.storage(1.0), 2.05, 2.99, R.S, 0);
-place(F.rug(2.6, 2.0, 0xb9ae9b), 2.1, 7.7, 0, 0, false);
-place(F.tvUnit(1.9), 0.25, 7.7, R.E, 0);
-place(F.sofa(2.3, 0.95), 3.3, 7.7, R.W, 0);
-place(F.coffeeTable(1.1, 0.6), 2.0, 7.7, R.E, 0);
-place(F.armchair(), 1.6, 9.15, Math.PI * 0.85, 0);
-place(F.floorLamp(), 0.45, 9.85, 0, 0);
-place(F.armchair(0x6d7f66), 2.85, 11.05, R.E + 0.35, 0);
-place(F.armchair(0x6d7f66), 5.12, 11.05, R.W - 0.35, 0);
-place(F.coffeeTable(0.5, 0.5), 4.0, 11.3, 0, 0);
-place(F.bookcase(1.4, 0.35, 2.1), 2.95, 5.75, R.E, 0);
-place(F.sideboard(1.6), 5.75, 3.6, R.W, 0);
-place(F.plant(1.4), 5.65, 7.2, 0, 0);
-place(F.plant(1.0), 0.35, 6.9, 0, 0);
-place(F.plant(1.6), 5.55, 10.0, 0, 0);
-place(F.diningTable(1.8, 0.9, 3, 0), 4.55, 3.85, R.S, 0);         // dining table (moved out of the kitchen for the island)
-place(F.plant(1.2), 5.6, 6.15, 0, 0);
+// ---- living and dining, after the photos: large furniture only
+{
+  const lv = 0;
+  // TV cabinet along the stair wall: white, wooden top, TV on the wall above
+  const tv = new THREE.Group();
+  bx(tv, 1.8, 0.42, 0.45, 0, 0.05, 0, C(0xf2f0ea, 0.35)); bx(tv, 1.82, 0.04, 0.47, 0, 0.47, 0, C(0x6b4a30, 0.5));
+  for (const sx of [-0.45, 0, 0.45]) bx(tv, 0.004, 0.4, 0.004, sx, 0.06, 0.226, C(0xbdbab2));
+  bx(tv, 1.45, 0.84, 0.04, 0, 0.98, -0.2, M.black);
+  place(tv, 0.95, 6.79, R.S, lv);
+  // seating: beige corduroy sofa with chaise facing the TV, cognac leather sofa along the front wall,
+  // green sofa in the bay window, coffee table (wood on black steel) and rug
+  place(F.rug(2.8, 2.0, 0xd6cfc2), 2.2, 8.15, 0, lv, false);
+  place(F.coffeeTable(1.1, 0.6), 1.5, 7.85, R.S, lv);
+  place(F.chaiseSofa(2.6, 0.95, 0.8, 0xc9bca8), 2.6, 8.875, R.N, lv);
+  place(F.sofa(2.2, 0.92, 0x8a5634), 0.5, 8.7, R.E, lv);
+  place(F.sofa(2.0, 0.9, 0x56603f), 3.95, 11.1, R.N, lv);
+  place(F.floorLamp(), 5.2, 10.85, 0, lv);
+  // two white storage chests by the bay
+  for (const x of [4.98, 5.53]) { const ch = new THREE.Group(); bx(ch, 0.52, 0.55, 0.45, 0, 0, 0, C(0xf6f6f4, 0.35)); bx(ch, 0.14, 0.03, 0.01, 0, 0.42, 0.226, M.black); place(ch, x, 9.92, R.S, lv); }
+  // dining: wooden table on black legs, six brown chairs, two black dome pendants
+  place(F.diningTable2(2.2, 1.0), 4.65, 4.5, R.E, lv);
+  for (const z of [3.95, 5.05]) {
+    const shade = new THREE.Mesh(new THREE.SphereGeometry(0.24, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x1b1c1e, roughness: 0.5, side: THREE.DoubleSide }));
+    shade.position.set(4.65, 1.95, z); levelGroups[lv].add(shade);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.12, 12), C(0x9b7451, 0.7)); cap.position.set(4.65, 2.24, z); levelGroups[lv].add(cap);
+    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, CEIL - 2.3, 6), M.metal); cord.position.set(4.65, (CEIL + 2.3) / 2, z); levelGroups[lv].add(cord);
+  }
+  // taupe curtains beside the garden doors and the dining window
+  const curtain = (z0, z1) => box(IN_W - 0.14, IN_W - 0.06, 0.02, CEIL - 0.05, z0, z1, C(0x7d746b, 1), lv);
+  curtain(0.06, 0.46); curtain(2.24, 2.64); curtain(4.26, 4.62); curtain(5.58, 5.94); curtain(7.56, 7.96); curtain(9.74, 10.14);
+}
 
 // ---- first floor
 place(F.bed(0.9, 2.0, 0x7aa3c9), 0.5, 1.5, R.S, 1);               // bedroom 3: single bed along left wall
@@ -1191,6 +1220,39 @@ endExtra(_ex_car);
     wall('x', 2.79, 2.79 + T, 0, x1, base, 1.5, [], M.wallTileW, lv, false);
     wall('x', 3.70 - T, 3.70, 0, x1, base, 1.5, [{ a: door[0], b: door[1], lo: 0, hi: 2.3 }], M.wallTileW, lv, false);
   }
+}
+
+// ================================================================= GROUND FLOOR FIXTURES (from the photos; part of the building, not extras)
+{
+  const lv = 0, white = C(0xf5f5f3, 0.6);
+  // chimney breast with a gas fire glazed on the front and the dining side, log store below
+  const fx0 = 1.85, fx1 = 2.85, fz0 = 6.54, fz1 = 7.35;
+  box(fx0, fx1, 0, 0.12, fz0, fz1, white, lv, { collide: true });
+  box(fx0, fx1, 0.12, 0.55, fz0, fz1 - 0.42, white, lv, { collide: true });
+  box(fx0, fx0 + 0.1, 0.12, 0.55, fz1 - 0.42, fz1, white, lv, { collide: true }); box(fx1 - 0.1, fx1, 0.12, 0.55, fz1 - 0.42, fz1, white, lv, { collide: true });
+  box(fx0 + 0.1, fx1 - 0.1, 0.5, 0.55, fz1 - 0.42, fz1, white, lv);
+  colliders.push({ x0: fx0, x1: fx1, z0: fz0, z1: fz1, y0: 0, y1: CEIL, lvl: lv });
+  const logMat = C(0xb98b5a, 0.9);
+  for (let i = 0; i < 9; i++) { const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.38, 8), logMat); lg.rotation.z = Math.PI / 2; lg.position.set(fx0 + 0.25 + (i % 3) * 0.25, 0.18 + Math.floor(i / 3) * 0.11, fz1 - 0.2); lg.castShadow = true; levelGroups[lv].add(lg); }
+  box(fx0, fx0 + 0.06, 0.55, 1.3, fz0, fz1, white, lv);                                 // back corner of the firebox
+  box(fx0 + 0.06, fx1, 0.55, 0.62, fz0, fz1, C(0x1c1d1f, 0.6), lv);                    // firebox floor
+  box(fx0 + 0.06, fx1, 0.55, 1.3, fz0, fz0 + 0.06, C(0x1c1d1f, 0.6), lv);
+  for (const [x, z, r] of [[2.2, 6.95, 0.0], [2.45, 6.85, 0.6], [2.35, 7.05, -0.4]]) { const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.42, 8), C(0x6b5541, 0.9)); lg.rotation.set(Math.PI / 2, 0, r); lg.position.set(x, 0.68, z); levelGroups[lv].add(lg); }
+  const flame = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.28, 10), new THREE.MeshStandardMaterial({ color: 0xffa23a, emissive: 0xff7a1a, emissiveIntensity: 1.6, transparent: true, opacity: 0.85 }));
+  for (const [x, z] of [[2.15, 6.95], [2.35, 6.9], [2.55, 7.0]]) { const f = flame.clone(); f.position.set(x, 0.86, z); levelGroups[lv].add(f); }
+  box(fx0 + 0.06, fx1 - 0.01, 0.62, 1.28, fz1 - 0.01, fz1, M.glass, lv);                // glass front
+  box(fx1 - 0.01, fx1, 0.62, 1.28, fz0 + 0.06, fz1, M.glass, lv);                       // glass side (dining)
+  box(fx0, fx1, 1.3, CEIL, fz0, fz1, white, lv);                                       // chimney breast up to the ceiling
+  // white sliding barn door with four glass panes, parked open beside the hall doorway, on a steel rail
+  const dx0 = 2.79, dx1 = 2.84, dz0 = 4.92, dz1 = 5.90;
+  box(dx0, dx1, 0, 2.3, dz0, dz0 + 0.12, M.doorWhite, lv); box(dx0, dx1, 0, 2.3, dz1 - 0.12, dz1, M.doorWhite, lv);
+  for (const [y0, y1] of [[0, 0.18], [0.66, 0.74], [1.18, 1.26], [1.7, 1.78], [2.22, 2.3]]) box(dx0, dx1, y0, y1, dz0, dz1, M.doorWhite, lv);
+  for (const [y0, y1] of [[0.18, 0.66], [0.74, 1.18], [1.26, 1.7], [1.78, 2.22]]) box(dx0 + 0.02, dx1 - 0.02, y0, y1, dz0 + 0.12, dz1 - 0.12, M.glass, lv);
+  colliders.push({ x0: dx0, x1: dx1, z0: dz0, z1: dz1, y0: 0, y1: 2.3, lvl: lv });
+  box(2.85, 2.87, 2.35, 2.39, 3.85, 6.0, M.metal, lv);
+  // kitchen: lowered ceiling box over the island (extractor in its underside), air-conditioning unit on the gable wall
+  box(1.45, 4.65, 2.30, CEIL - 0.001, 0.80, 1.92, M.ceiling, lv);
+  box(4.35, 5.25, 2.12, 2.42, 0.0, 0.22, C(0xf4f4f2, 0.4), lv); box(4.38, 5.22, 2.13, 2.15, 0.2, 0.225, C(0xcfcfcc, 0.5), lv);
 }
 
 // ---------------------------------------------------------------- lights
