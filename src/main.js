@@ -855,9 +855,9 @@ function stairHeight(st, x, z) {
 const F = {};
 const bx = (g, w, h, d, x, y, z, mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y + h / 2, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
 const cyl = (g, r, h, x, y, z, mat, seg = 16) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, seg), mat); m.position.set(x, y + h / 2, z); m.castShadow = true; g.add(m); return m; };
-F.sofa = (w = 2.2, d = 0.92, c = 0x56657a) => { const g = new THREE.Group(), m = C(c, 0.95);
+F.sofa = (w = 2.2, d = 0.92, c = 0x56657a, arms = 'lr') => { const g = new THREE.Group(), m = C(c, 0.95);
   bx(g, w, 0.42, d, 0, 0.0, 0, m); bx(g, w, 0.45, 0.2, 0, 0.42, -d / 2 + 0.1, m);
-  bx(g, 0.18, 0.22, d, -w / 2 + 0.09, 0.42, 0, m); bx(g, 0.18, 0.22, d, w / 2 - 0.09, 0.42, 0, m);
+  if (arms.includes('l')) bx(g, 0.18, 0.22, d, -w / 2 + 0.09, 0.42, 0, m); if (arms.includes('r')) bx(g, 0.18, 0.22, d, w / 2 - 0.09, 0.42, 0, m);
   const n = Math.round((w - 0.36) / 0.65); for (let i = 0; i < n; i++) bx(g, (w - 0.36) / n - 0.02, 0.1, d - 0.25, -w / 2 + 0.18 + (i + 0.5) * (w - 0.36) / n, 0.42, 0.08, C(c + 0x080808, 1));
   bx(g, 0.4, 0.35, 0.12, -w / 2 + 0.45, 0.5, -d / 2 + 0.27, C(0xd9b26a, 1)); bx(g, 0.4, 0.35, 0.12, w / 2 - 0.45, 0.5, -d / 2 + 0.27, C(0xe0d8c6, 1));
   return g; };
@@ -865,7 +865,7 @@ F.armchair = (c = 0xb8875a) => { const g = new THREE.Group(), m = C(c, 0.9);
   bx(g, 0.8, 0.42, 0.8, 0, 0, 0, m); bx(g, 0.8, 0.45, 0.16, 0, 0.42, -0.32, m); bx(g, 0.12, 0.2, 0.8, -0.34, 0.42, 0, m); bx(g, 0.12, 0.2, 0.8, 0.34, 0.42, 0, m); return g; };
 F.coffeeTable = (w = 1.1, d = 0.6) => { const g = new THREE.Group();
   bx(g, w, 0.04, d, 0, 0.36, 0, C(0x8a6a48, 0.5)); for (const sx of [-1, 1]) for (const sz of [-1, 1]) bx(g, 0.04, 0.36, 0.04, sx * (w / 2 - 0.05), 0, sz * (d / 2 - 0.05), M.black);
-  bx(g, 0.25, 0.04, 0.18, 0.2, 0.4, 0.05, C(0xb33a3a)); return g; };
+  return g; };
 F.rug = (w, d, c = 0xc9bfae) => { const g = new THREE.Group(); bx(g, w, 0.012, d, 0, 0, 0, C(c, 1)).castShadow = false; return g; };
 F.tvUnit = (w = 1.8) => { const g = new THREE.Group();
   bx(g, w, 0.45, 0.42, 0, 0.0, 0, C(0x3c3a37, 0.6)); bx(g, 1.45, 0.84, 0.05, 0, 0.62, -0.05, M.black);
@@ -1055,10 +1055,15 @@ place(F.basin(0.36, 0.25), 0.16, 3.42, R.E, 0);
   place(tv, 0.95, 6.79, R.S, lv);
   // seating: beige corduroy sofa with chaise facing the TV, cognac leather sofa along the front wall,
   // green sofa in the bay window, coffee table (wood on black steel) and rug
-  place(F.rug(2.8, 2.0, 0xd6cfc2), 2.2, 8.15, 0, lv, false);
-  place(F.coffeeTable(1.1, 0.6), 1.5, 7.85, R.S, lv);
-  place(F.chaiseSofa(2.6, 0.95, 0.8, 0xc9bca8), 2.6, 8.875, R.N, lv);
-  place(F.sofa(2.2, 0.92, 0x8a5634), 0.5, 8.7, R.E, lv);
+  place(F.rug(2.5, 2.8, 0xd9d3c8), 1.75, 8.55, 0, lv, false);
+  // cognac leather corner sofa: long part under the window in the bay-side wall, lounge module along the street-side wall
+  place(F.sofa(2.3, 0.95, 0x8a5634, 'l'), 1.2, 9.725, R.N, lv);
+  place(F.sofa(1.35, 0.95, 0x8a5634, 'r'), 0.525, 8.575, R.E, lv);
+  // beige corduroy sofa with its back to the dining area, chaise towards the fireplace
+  place(F.chaiseSofa(2.5, 0.95, 0.85, 0xc9bca8), 2.925, 8.75, R.W, lv);
+  // two nesting coffee tables (wood on black steel)
+  place(F.coffeeTable(0.7, 0.7), 1.85, 8.75, 0, lv);
+  { const t = F.coffeeTable(0.55, 0.55); t.scale.y = 1.25; place(t, 1.35, 8.55, 0, lv); }
   place(F.sofa(2.0, 0.9, 0x56603f), 3.95, 11.1, R.N, lv);
   place(F.floorLamp(), 5.2, 10.85, 0, lv);
   // two white storage chests by the bay
