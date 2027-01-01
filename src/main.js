@@ -7,6 +7,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockControls.js';
 import { createRealism } from './realism.js';
 import { createMii } from './car.js';
+import { createGardenHouse } from './gardenhouse.js';
 import { sunAt, sunTimes, NORTH_OFFSET } from './sun.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
@@ -241,11 +242,16 @@ const walkRects = [];   // {x0,x1,z0,z1,y}
 const rooms = [];       // {name,lvl,rects:[[x0,x1,z0,z1]]}
 
 // "extras" = everything that is not the building or the plot (furniture, car, planters...).
+const ghClears = { meshes: [], extras: [], colliders: [] };   // what makes way for the garden house: fence, hedge, planter
 // Objects and colliders created between beginExtra() and endExtra() are tagged so they can be toggled.
 function beginExtra() { const seen = new Set(); scene.traverse(o => seen.add(o)); return { seen, c: colliders.length }; }
 function endExtra(t) { scene.traverse(o => { if (!t.seen.has(o)) o.userData.extra = true; }); for (let i = t.c; i < colliders.length; i++) colliders[i].extra = true; }
 let showExtras = true;
-function setExtras(v) { showExtras = v; scene.traverse(o => { if (o.userData.extra) o.visible = v; }); }
+function setExtras(v) { showExtras = v; scene.traverse(o => { if (o.userData.extra) o.visible = v; }); clearForGardenHouse(); }
+function clearForGardenHouse() {
+  const v = !gardenHouse.state.visible;
+  ghClears.meshes.forEach(m => { m.visible = v; }); ghClears.extras.forEach(m => { m.visible = v && showExtras; }); ghClears.colliders.forEach(c => { c.h ??= c.y1 - c.y0; c.y0 = v ? GROUND : -99; c.y1 = c.y0 + (v ? c.h : 1); });
+}
 
 function box(x0, x1, y0, y1, z0, z1, mat, lvl, opt = {}) {
   const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0);
@@ -407,7 +413,7 @@ const GROUND = -0.15;
     const m = new THREE.Mesh(new THREE.BoxGeometry(len, h, thick), mat);
     m.position.set((ax + bx) / 2, GROUND + h / 2, (az + bz) / 2); m.rotation.y = -Math.atan2(bz - az, bx - ax);
     m.castShadow = m.receiveShadow = true; site.add(m);
-    segColliders.push({ ax, az, bx, bz, y0: GROUND, y1: GROUND + h, pad: thick / 2 });
+    const c = { ax, az, bx, bz, y0: GROUND, y1: GROUND + h, pad: thick / 2 }; segColliders.push(c); return [m, c];
   };
   const pcx = plotPts.reduce((s, p) => s + p[0], 0) / n, pcz = plotPts.reduce((s, p) => s + p[1], 0) / n;
   const insetEdge = (i, o = 0.35) => {
@@ -418,15 +424,16 @@ const GROUND = -0.15;
   };
   const edge = (i, t0, t1, h, mat, thick) => {
     const [A, B] = insetEdge(i), P = t => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t];
-    hedgeSeg(...P(t0), ...P(t1), h, mat, thick);
+    return hedgeSeg(...P(t0), ...P(t1), h, mat, thick);
   };
   const tOnEdge = (i, coord, v) => { const [A, B] = insetEdge(i); const k = coord === 'x' ? 0 : 1; return (v - A[k]) / (B[k] - A[k]); };
   // low beech hedge along the streets in front, tall green hedge around the back garden
   edge(0, 0, 1, 0.75, M.beech, 0.45);
   edge(1, 0, tOnEdge(1, 'x', 6.45), 0.75, M.beech, 0.45);                           // north front garden
   edge(1, tOnEdge(1, 'x', 7.7), 1, 1.7);                                             // along Bernard Leenestraat
-  edge(2, 0, 1, 1.7); edge(3, 0, 1, 1.7);
-  edge(4, 0, tOnEdge(4, 'x', 11.1), 1.8, M.fence, 0.06);                             // south: wooden fence (photos)
+  const ghFront = tOnEdge(3, 'z', -1.44);
+  edge(2, 0, 1, 1.7); edge(3, 0, ghFront, 1.7);
+  for (const [m, c] of [edge(3, ghFront, 1, 1.7), edge(4, 0, tOnEdge(4, 'x', 11.1), 1.8, M.fence, 0.06)]) { ghClears.meshes.push(m); ghClears.colliders.push(c); }                             // south: wooden fence (photos)
   edge(5, tOnEdge(5, 'z', -0.3), tOnEdge(5, 'z', 3.95), 0.75, M.beech, 0.45);       // street side (gaps: driveway, path)
   edge(5, tOnEdge(5, 'z', 5.25), 1, 0.75, M.beech, 0.45);
   edge(6, 0, 1, 0.75, M.beech, 0.45);
@@ -502,8 +509,8 @@ const _ex_tr = beginExtra();
         for (let k = 0; k < 16; k++) { const a = k * 2.4, t = 0.2 + 0.5 * ((k * 7) % 16) / 16, b = put(new THREE.CylinderGeometry(0.003, 0.007, 0.85, 5), C(0x6b5b48, 0.9), GROUND + 1.36 + 0.42 * Math.cos(t), x + 0.42 * Math.sin(t) * Math.sin(a), z + 0.42 * Math.sin(t) * Math.cos(a)); b.rotation.order = 'YXZ'; b.rotation.set(t, a, 0); } }
       colliders.push({ x0: x - 0.3, x1: x + 0.3, z0: z - 0.3, z1: z + 0.3, y0: GROUND, y1: GROUND + 0.9, lvl: -1 });
     }
-    box(12.4, 14.0, GROUND + 0.12, GROUND + 0.62, -1.15, -0.6, M.garageWood, -1, { collide: true });
-    for (let k = 0; k < 7; k++) put(new THREE.IcosahedronGeometry(0.27 + 0.05 * (k % 3), 1), C(0x3d5c35, 1), GROUND + 0.85 + 0.12 * (k % 2), 12.6 + k * 0.2, -0.88 + 0.06 * ((k % 3) - 1)); }
+    ghClears.extras.push(box(12.4, 14.0, GROUND + 0.12, GROUND + 0.62, -1.15, -0.6, M.garageWood, -1, { collide: true })); ghClears.colliders.push(colliders.at(-1));
+    for (let k = 0; k < 7; k++) ghClears.extras.push(put(new THREE.IcosahedronGeometry(0.27 + 0.05 * (k % 3), 1), C(0x3d5c35, 1), GROUND + 0.85 + 0.12 * (k % 2), 12.6 + k * 0.2, -0.88 + 0.06 * ((k % 3) - 1))); }
   // ornamental cherry by the bay (pink blossom in the photos)
   { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 1.6, 8), C(0x4d3a2c)); t.position.set(6.0, GROUND + 0.8, 13.8); t.castShadow = true; site.add(t);
     for (let i = 0; i < 4; i++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(rnd(0.5, 0.75), 1), C(i % 2 ? 0x8c5a68 : 0x6e4a52, 1)); b.position.set(6.0 + rnd(-0.4, 0.4), GROUND + 2.0 + rnd(0, 0.6), 13.8 + rnd(-0.4, 0.4)); b.castShadow = true; site.add(b); }
@@ -1437,6 +1444,7 @@ for (const [x, z, lvl, i] of [[3, 1.4, 0, 9], [4.4, 5, 0, 9], [2.5, 8.4, 0, 10],
 const orbit = new OrbitControls(camera, renderer.domElement);
 orbit.target.set(3, 1.5, 5.5); orbit.enableDamping = true; orbit.maxPolarAngle = Math.PI * 0.495; orbit.minDistance = 2; orbit.maxDistance = 90;
 camera.position.set(-14, 16, 24);
+const gardenHouse = createGardenHouse({ box, wall, M, C, colliders, group: levelGroups[-1], ground: GROUND });
 const plc = new PointerLockControls(camera, renderer.domElement);
 let mode = 'orbit', showLevel = 3;
 const player = { x: -2.2, z: 4.6, feet: GROUND + 0.04, vy: 0, yaw: -Math.PI / 2, pitch: 0 };
@@ -1483,6 +1491,18 @@ ui.levels.forEach(b => b.onclick = () => {
   const [x, z, y] = spots[l]; Object.assign(player, { x, z, feet: y, vy: 0 });
 });
 ui.extras.onchange = () => setExtras(ui.extras.checked);
+{ // garden house controls
+  const $ = id => document.getElementById(id), s = gardenHouse.state;
+  const update = () => { s.visible = $('gh').checked; s.roof = $('ghRoof').value; s.left = $('ghLeft').value / 100; s.right = $('ghRight').value / 100; s.glass = $('ghGlass').value / 100;
+    $('ghBox').style.display = s.visible ? '' : 'none'; gardenHouse.apply(); clearForGardenHouse(); };
+  for (const id of ['gh', 'ghRoof', 'ghLeft', 'ghRight', 'ghGlass']) $(id).addEventListener('input', update);
+  // the two roof panels share one free half: opening one closes the other
+  const share = (a, b) => $(a).addEventListener('input', () => { if ($('ghRoof').value === 'panels') { $(b).value = Math.min($(b).value, 100 - $(a).value); update(); } });
+  share('ghLeft', 'ghRight'); share('ghRight', 'ghLeft');
+  $('ghRoof').addEventListener('input', () => { if ($('ghRoof').value === 'panels') { $('ghRight').value = Math.min($('ghRight').value, 100 - $('ghLeft').value); update(); } });
+  $('ghView').onclick = () => { if (mode !== 'orbit') setMode('orbit'); setShowLevel(3); orbit.target.copy(gardenHouse.centre); camera.position.set(16.2, 5.2, 7.6); };
+  update();
+}
 // realistic graphics: off by default, remembered per browser
 const realism = createRealism({ renderer, scene, camera, sun, hemi, roomLights, levelGroups, M, isTouch: IS_TOUCH, chimneyTop: RIDGE + 1.0,
   getState: () => ({ level: showLevel, extras: showExtras, walking: mode === 'walk' }) });
@@ -1656,7 +1676,7 @@ ui.mini.addEventListener('click', e => {
   if (!blocked(wx, wz, y)) Object.assign(player, { x: wx, z: wz, feet: groundAt(wx, wz, y + 0.1), vy: 0 });
 });
 
-window.__baron = { camera, orbit, player, setMode, setShowLevel, colliders, groundAt, blocked, stairs, stairHeight, stepWalk, keys, realism, setRealistic, updateSun, sun, renderer, scene };
+window.__baron = { gardenHouse,  camera, orbit, player, setMode, setShowLevel, colliders, groundAt, blocked, stairs, stairHeight, stepWalk, keys, realism, setRealistic, updateSun, sun, renderer, scene };
 // ---------------------------------------------------------------- loop
 setShowLevel(3);
 const clock = new THREE.Clock();
