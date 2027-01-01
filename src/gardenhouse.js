@@ -3,11 +3,12 @@
 import * as THREE from 'three';
 
 export const GH = {
-  x0: 11.03, length: 7.4,        // from the garage rear wall to the back; inside 7.0
+  x0: 11.03, length: 6.7,        // from the garage rear wall to the ivy (measured on a garden photo: 6.5 to 7 m); inside 6.3
   z0: -5.90, width: 4.46,        // same width as the garage rear; inside 4.06
   wall: 0.2, height: 2.95,       // insulated walls; total height above ground level
   beam: 0.28, floor: 0.05,
-  blades: 16, bladeWidth: 0.228, // per half
+  blades: 15, bladeWidth: 0.228, // per half
+  stripFrom: 1.75,               // optional glass strip in the rear and end wall, just above the garden fence
   panels: 6,
 };
 
@@ -21,10 +22,17 @@ export function createGardenHouse({ box, wall, M, C, colliders, group, ground })
 
   // insulated shell: cladding outside, light lining inside. The double garage door stays as an inside door.
   b(x0, x1, ground, fl, z0, z1, floor, { cast: false });
-  const solid = (ax0, ax1, az0, az1) => b(ax0, ax1, fl, under, az0, az1, M.cladding, { collide: true });
-  solid(x0, x1, z0, z0 + t); solid(x1 - t, x1, z0 + t, z1);
-  const L = 0.015, doorA = -4.73, doorB = -2.81;
-  b(ix0, ix1, fl, under, iz0, iz0 + L, inside); b(ix1 - L, ix1, fl, under, iz0, iz1, inside);
+  // The rear and end wall exist twice: closed to the roof, or closed to stripFrom with glass above.
+  const L = 0.015, doorA = -4.73, doorB = -2.81, closed = new THREE.Group(), strip = new THREE.Group(), sill = ground + g.stripFrom; root.add(closed, strip);
+  for (const [parent, y1] of [[closed, under], [strip, sill - 0.04]]) {
+    b(x0, x1, fl, y1, z0, z0 + t, M.cladding, { parent, collide: parent === closed }); b(x1 - t, x1, fl, y1, z0 + t, z1, M.cladding, { parent, collide: parent === closed });
+    b(ix0, ix1, fl, y1, iz0, iz0 + L, inside, { parent }); b(ix1 - L, ix1, fl, y1, iz0, iz1, inside, { parent });
+  }
+  const pz = z0 + t / 2, px = x1 - t / 2, post = 0.05, bars = 4;
+  b(x0, x1, sill - 0.04, sill, z0, z0 + t, dark, { parent: strip }); b(x1 - t, x1, sill - 0.04, sill, z0 + t, z1, dark, { parent: strip });
+  b(ix0, px, sill, under, pz - 0.01, pz + 0.01, M.glass, { parent: strip, cast: false }); b(px - 0.01, px + 0.01, sill, under, pz, z1 - t, M.glass, { parent: strip, cast: false });
+  for (let i = 0; i <= bars; i++) { const x = ix0 + (px - ix0 - post) * i / bars; b(x, x + post, sill, under, pz - 0.04, pz + 0.04, dark, { parent: strip }); }
+  b(px - 0.04, px + 0.04, sill, under, (pz + z1 - t) / 2 - post / 2, (pz + z1 - t) / 2 + post / 2, dark, { parent: strip }); b(x1 - t, x1, sill, under, z1 - t, z1, dark, { parent: strip });
   for (const [a, c, lo] of [[z0 + t, doorA, fl], [doorB, z1, fl], [doorA, doorB, ground + 2.3]]) b(x0, ix0, lo, under, a, c, inside, { collide: lo === fl });
 
   // ring beam; the front one carries the roof without a post
@@ -57,9 +65,9 @@ export function createGardenHouse({ box, wall, M, C, colliders, group, ground })
   sofa(ix1 - 2.6, ix1 - 0.95, iz0 + 0.05, iz0 + 0.95, 0.42); sofa(ix1 - 2.6, ix1 - 0.3, iz0 + 0.05, iz0 + 0.3, 0.78);
 
   const own = colliders.slice(firstCollider).map(c => ({ c, y0: c.y0, y1: c.y1 }));
-  const state = { visible: true, roof: 'louvres', left: 0, right: 0, glass: 0 };
+  const state = { visible: true, strip: true, roof: 'louvres', left: 0, right: 0, glass: 0 };
   function apply() {
-    root.visible = state.visible;
+    root.visible = state.visible; closed.visible = !state.strip; strip.visible = state.strip;
     for (const { c, y0, y1 } of own) { c.y0 = state.visible ? y0 : -99; c.y1 = state.visible ? y1 : -98; }
     louvres.visible = state.roof === 'louvres'; slide.visible = !louvres.visible;
     sets.forEach((set, s) => { const v = s ? state.right : state.left, tilt = Math.min(1, v / 0.3) * Math.PI / 2, pack = Math.max(0, (v - 0.3) / 0.7);

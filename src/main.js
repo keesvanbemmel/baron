@@ -242,7 +242,7 @@ const walkRects = [];   // {x0,x1,z0,z1,y}
 const rooms = [];       // {name,lvl,rects:[[x0,x1,z0,z1]]}
 
 // "extras" = everything that is not the building or the plot (furniture, car, planters...).
-const ghClears = { meshes: [], extras: [], colliders: [] };   // what makes way for the garden house: fence, hedge, planter
+const ghClears = { meshes: [], extras: [], colliders: [] };   // what makes way for the garden house: fence, planter
 // Objects and colliders created between beginExtra() and endExtra() are tagged so they can be toggled.
 function beginExtra() { const seen = new Set(); scene.traverse(o => seen.add(o)); return { seen, c: colliders.length }; }
 function endExtra(t) { scene.traverse(o => { if (!t.seen.has(o)) o.userData.extra = true; }); for (let i = t.c; i < colliders.length; i++) colliders[i].extra = true; }
@@ -431,9 +431,8 @@ const GROUND = -0.15;
   edge(0, 0, 1, 0.75, M.beech, 0.45);
   edge(1, 0, tOnEdge(1, 'x', 6.45), 0.75, M.beech, 0.45);                           // north front garden
   edge(1, tOnEdge(1, 'x', 7.7), 1, 1.7);                                             // along Bernard Leenestraat
-  const ghFront = tOnEdge(3, 'z', -1.44);
-  edge(2, 0, 1, 1.7); edge(3, 0, ghFront, 1.7);
-  for (const [m, c] of [edge(3, ghFront, 1, 1.7), edge(4, 0, tOnEdge(4, 'x', 11.1), 1.8, M.fence, 0.06)]) { ghClears.meshes.push(m); ghClears.colliders.push(c); }                             // south: wooden fence (photos)
+  edge(2, 0, 1, 1.7); edge(3, 0, 1, 1.7);
+  { const [m, c] = edge(4, 0, tOnEdge(4, 'x', 11.1), 1.8, M.fence, 0.06); ghClears.meshes.push(m); ghClears.colliders.push(c); }                             // south: wooden fence (photos)
   edge(5, tOnEdge(5, 'z', -0.3), tOnEdge(5, 'z', 3.95), 0.75, M.beech, 0.45);       // street side (gaps: driveway, path)
   edge(5, tOnEdge(5, 'z', 5.25), 1, 0.75, M.beech, 0.45);
   edge(6, 0, 1, 0.75, M.beech, 0.45);
@@ -1493,9 +1492,9 @@ ui.levels.forEach(b => b.onclick = () => {
 ui.extras.onchange = () => setExtras(ui.extras.checked);
 { // garden house controls
   const $ = id => document.getElementById(id), s = gardenHouse.state;
-  const update = () => { s.visible = $('gh').checked; s.roof = $('ghRoof').value; s.left = $('ghLeft').value / 100; s.right = $('ghRight').value / 100; s.glass = $('ghGlass').value / 100;
+  const update = () => { s.visible = $('gh').checked; s.strip = $('ghStrip').checked; s.roof = $('ghRoof').value; s.left = $('ghLeft').value / 100; s.right = $('ghRight').value / 100; s.glass = $('ghGlass').value / 100;
     $('ghBox').style.display = s.visible ? '' : 'none'; gardenHouse.apply(); clearForGardenHouse(); };
-  for (const id of ['gh', 'ghRoof', 'ghLeft', 'ghRight', 'ghGlass']) $(id).addEventListener('input', update);
+  for (const id of ['gh', 'ghStrip', 'ghRoof', 'ghLeft', 'ghRight', 'ghGlass']) $(id).addEventListener('input', update);
   // the two roof panels share one free half: opening one closes the other
   const share = (a, b) => $(a).addEventListener('input', () => { if ($('ghRoof').value === 'panels') { $(b).value = Math.min($(b).value, 100 - $(a).value); update(); } });
   share('ghLeft', 'ghRight'); share('ghRight', 'ghLeft');
