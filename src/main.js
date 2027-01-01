@@ -1505,7 +1505,7 @@ ui.extras.onchange = () => setExtras(ui.extras.checked);
 }
 // realistic graphics: off by default, remembered per browser
 const realism = createRealism({ renderer, scene, camera, sun, hemi, roomLights, levelGroups, M, isTouch: IS_TOUCH, chimneyTop: RIDGE + 1.0,
-  getState: () => ({ level: showLevel, extras: showExtras, walking: mode === 'walk' }) });
+  getState: () => ({ level: showLevel, extras: showExtras, walking: mode === 'walk', moving: Object.values(gardenHouse.state).join() }) });
 const realBox = document.getElementById('realistic');
 const store = { get: () => { try { return localStorage.getItem('baron-realistic') === '1'; } catch { return false; } }, set: v => { try { localStorage.setItem('baron-realistic', v ? '1' : '0'); } catch { /* private mode */ } } };
 function setRealistic(v) {

@@ -57,7 +57,7 @@ export function createGardenHouse({ box, wall, M, C, colliders, group, ground })
   sofa(ix1 - 2.6, ix1 - 0.95, iz0 + 0.05, iz0 + 0.95, 0.42); sofa(ix1 - 2.6, ix1 - 0.3, iz0 + 0.05, iz0 + 0.3, 0.78);
 
   const own = colliders.slice(firstCollider).map(c => ({ c, y0: c.y0, y1: c.y1 }));
-  const state = { visible: true, roof: 'panels', left: 0, right: 0, glass: 0 };
+  const state = { visible: true, roof: 'louvres', left: 0, right: 0, glass: 0 };
   function apply() {
     root.visible = state.visible;
     for (const { c, y0, y1 } of own) { c.y0 = state.visible ? y0 : -99; c.y1 = state.visible ? y1 : -98; }

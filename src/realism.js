@@ -371,7 +371,8 @@ export function createRealism({ renderer, scene, camera, sun, hemi, roomLights, 
       .replace('void main() {', 'uniform float rDay; void main() {'); sky.material.uniforms.rDay = shared.rDay;
     const pm = b.pm = new THREE.PMREMGenerator(renderer), envScene = b.envScene = new THREE.Scene(), envSky = new Sky(); envSky.scale.setScalar(50); envSky.material = sky.material.clone();
     envSky.material.uniforms.showSunDisc.value = 0; envSky.material.uniforms.sunPosition.value = SUN_DIR; envSky.material.uniforms.rDay = shared.rDay;
-    envSky.material.fragmentShader = envSky.material.fragmentShader.replace(/}\s*$/, 'gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722))), 0.4); }');   // softer blue in the shade envScene.add(envSky);
+    envSky.material.fragmentShader = envSky.material.fragmentShader.replace(/}\s*$/, 'gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722))), 0.4); }');   // softer blue in the shade
+    envScene.add(envSky);
     const lawn = new THREE.Mesh(new THREE.CircleGeometry(40, 32), new THREE.MeshBasicMaterial({ color: 0x5d6448 })); lawn.rotation.x = -Math.PI / 2; lawn.position.y = -1.5; envScene.add(lawn);
     b.envLawn = lawn.material.color; b.envLawnDay = b.envLawn.clone();
     // particles and the flickering fire light
@@ -423,7 +424,7 @@ export function createRealism({ renderer, scene, camera, sun, hemi, roomLights, 
       for (const [o, , g] of geoSwaps) o.geometry = g;
       for (const [o, p] of added) p.add(o);
       built.oldFlames.forEach(o => { o.visible = false; });
-      scene.background = null; scene.fog = new THREE.Fog(HAZE, 60, 230); scene.environmentIntensity = 1.6;
+      scene.background = null; scene.fog = new THREE.Fog(HAZE, 60, 230); scene.environmentIntensity = 0.95;
       sun.shadow.radius = 2; sun.shadow.normalBias = 0.03;
       api.setSun({ dir: sun.position.clone().sub(sun.target.position).normalize().toArray(), altitude: 45, day: 1, direct: 1 });
       renderer.shadowMap.autoUpdate = false; sig = ''; api.resize(); if (built.shafts) built.shafts.first = true; slow = frames = 0;
@@ -444,7 +445,7 @@ export function createRealism({ renderer, scene, camera, sun, hemi, roomLights, 
   api.setSun = ({ dir, altitude, day, direct }) => {
     SUN_DIR.set(...dir); shared.rDay.value = day; built.envDirty = true; sig = '';
     sun.intensity = 6.2 * direct; if (altitude > 22) sun.color.set(0xffe3bd); hemi.intensity = 0.03 + 0.12 * day;
-    scene.environmentIntensity = 1.6 + 3.5 * day * (1 - direct);                 // eyes adapt at dusk
+    scene.environmentIntensity = 0.95 + 2.1 * day * (1 - direct);                 // eyes adapt at dusk
     scene.fog.color.set(HAZE).multiplyScalar(0.02 + 0.98 * day * day); if (altitude < 8) scene.fog.color.lerp(new THREE.Color(0xd99a78), 0.45 * day * (1 - direct));
     renderer.toneMappingExposure = 0.85 - 0.23 * day; roomLights.forEach((l, i) => { l.intensity = saved.room[i] * (0.8 - 0.18 * day); });
   };
@@ -462,7 +463,7 @@ export function createRealism({ renderer, scene, camera, sun, hemi, roomLights, 
   };
 
   api.render = (dt) => {
-    const st = getState(), now = `${st.level}|${st.extras}`;
+    const st = getState(), now = `${st.level}|${st.extras}|${st.moving}`;
     if (now !== sig) { sig = now; renderer.shadowMap.needsUpdate = true; }      // the scene is static: redraw shadows only on a change
     time += dt; built.u.time.value = time;
     if (built.envDirty && (time - built.envAt > 0.15 || !scene.environment)) refreshSkyLight();
