@@ -8,6 +8,7 @@ import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockCont
 import { createRealism } from './realism.js';
 import { createMii } from './car.js';
 import { sunAt, sunTimes, NORTH_OFFSET } from './sun.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 // ---------------------------------------------------------------- constants
 const L0 = 0, L1 = 2.9, L2 = 5.8;            // finished floor levels
@@ -943,9 +944,30 @@ F.bed = (w = 1.6, l = 2.1, c = 0xe8e4dc) => { const g = new THREE.Group();
   bx(g, w + 0.02, 0.06, l * 0.62, 0, 0.52, l * 0.18, C(c, 1)); bx(g, w + 0.04, 0.3, 0.04, 0, 0.28, l / 2 - 0.0, C(c, 1));
   const np = w > 1.2 ? 2 : 1; for (let i = 0; i < np; i++) bx(g, w / np - 0.12, 0.12, 0.4, -w / 2 + (i + 0.5) * w / np, 0.52, -l / 2 + 0.3, C(0xffffff, 1));
   return g; };
-F.nightstand = () => { const g = new THREE.Group(); bx(g, 0.45, 0.5, 0.4, 0, 0, 0, C(0x8c7a66, 0.6));
-  cyl(g, 0.06, 0.03, 0.08, 0.5, -0.05, M.black); cyl(g, 0.015, 0.3, 0.08, 0.53, -0.05, M.black, 6);
-  const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.13, 0.18, 16, 1, true), C(0xf2e7cf, 1)); sh.position.set(0.08, 0.86, -0.05); g.add(sh); return g; };
+// IKEA BJORKSNAS 180x200, birch: 214 long, 201 wide at the headboard (188 at the foot), 109 high, foot 55, 25 cm free below
+F.bjorksnas = () => { const g = new THREE.Group(), w = C(0xd9b98f, 0.5), lin = C(0xb5a999, 1), lea = C(0xa9693f, 0.7), top = 0.67;
+  const rod = (a, b, r0, r1 = r0, m = w) => { const A = new THREE.Vector3(...a), B2 = new THREE.Vector3(...b), d = B2.clone().sub(A), q = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, d.length(), 16), m); q.position.copy(A).addScaledVector(d, 0.5); q.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); q.castShadow = q.receiveShadow = true; g.add(q); };
+  for (const s of [-1, 1]) {
+    rod([s * 0.915, 0, -0.97], [s * 0.915, 0.44, -0.97], 0.021, 0.025); rod([s * 0.915, 0.43, -0.97], [s * 0.98, 1.09, -1.045], 0.025, 0.021);   // head posts lean back
+    rod([s * 0.915, 0, 1.045], [s * 0.915, 0.55, 1.045], 0.021, 0.025); bx(g, 0.025, 0.19, 1.98, s * 0.915, 0.25, 0.037, w);
+  }
+  bx(g, 1.80, 0.19, 0.025, 0, 0.25, 1.045, w); bx(g, 1.80, 0.19, 0.025, 0, 0.25, -0.97, w); bx(g, 1.79, 0.02, 1.96, 0, 0.31, 0.037, w);
+  rod([-0.915, 0.525, 1.045], [0.915, 0.525, 1.045], 0.014); for (const x of [-0.45, 0, 0.45]) rod([x, 0.44, 1.045], [x, 0.525, 1.045], 0.009);
+  const at = y => -0.97 - 0.075 * (y - 0.43) / 0.66; rod([-0.975, 1.05, at(1.05)], [0.975, 1.05, at(1.05)], 0.016); rod([-0.925, 0.52, at(0.52)], [0.925, 0.52, at(0.52)], 0.016);
+  for (let i = 0; i < 17; i++) { const x = -0.8 + i * 0.1; rod([x, 0.52, at(0.52)], [x * 1.02, 1.05, at(1.05)], 0.007); }
+  bx(g, 1.80, 0.27, 1.98, 0, 0.33, 0.035, C(0xf5f3ef, 1)); bx(g, 1.80, 0.07, 1.98, 0, 0.60, 0.035, C(0xffffff, 1));                                  // mattress and topper
+  for (const s of [-1, 1]) {                                                 // linen back cushions on leather straps
+    const c = new THREE.Mesh(new RoundedBoxGeometry(0.78, 0.50, 0.13, 4, 0.05), lin); c.position.set(s * 0.42, 0.79, -0.90); c.rotation.x = -0.12; c.castShadow = true; g.add(c);
+    for (const t of [-0.3, 0.3]) { bx(g, 0.03, 0.06, 0.006, s * 0.42 + t, 1.02, at(1.05) + 0.02, lea); bx(g, 0.03, 0.006, 0.045, s * 0.42 + t, 1.066, at(1.05), lea); }
+    const k = new THREE.Mesh(new RoundedBoxGeometry(0.66, 0.15, 0.46, 4, 0.06), C(0xffffff, 1)); k.position.set(s * 0.43, top + 0.09, -0.58); k.rotation.x = 0.22; k.castShadow = true; g.add(k);
+  }
+  const dv = new THREE.Mesh(new RoundedBoxGeometry(1.94, 0.24, 1.42, 4, 0.07), C(0xf0ece4, 1)); dv.position.set(0, top - 0.04, 0.30); dv.castShadow = dv.receiveShadow = true; g.add(dv);
+  return g; };
+// IKEA BJORKSNAS bedside table, birch: 48 x 38 x 69 cm, drawer with leather pull, slatted shelf
+F.bjorksnasTable = () => { const g = new THREE.Group(), w = C(0xd9b98f, 0.5); bx(g, 0.48, 0.022, 0.38, 0, 0.668, 0, w); bx(g, 0.40, 0.12, 0.30, 0, 0.548, 0, w);
+  for (const x of [-0.20, 0.20]) for (const z of [-0.15, 0.15]) cyl(g, 0.016, 0.668, x, 0, z, w, 14);
+  for (const z of [-0.15, 0.15]) bx(g, 0.40, 0.02, 0.02, 0, 0.20, z, w); for (let i = 0; i < 7; i++) bx(g, 0.014, 0.014, 0.30, -0.165 + i * 0.055, 0.205, 0, w);
+  bx(g, 0.022, 0.065, 0.014, 0, 0.58, 0.158, C(0xa9693f, 0.7)); return g; };
 F.wardrobe = (w = 1.5, d = 0.6, h = 2.2, c = 0xeeeae2) => { const g = new THREE.Group(); bx(g, w, h, d, 0, 0, 0, C(c, 0.5));
   const n = Math.max(2, Math.round(w / 0.5)); for (let i = 1; i < n; i++) bx(g, 0.01, h - 0.1, 0.01, -w / 2 + i * w / n, 0.05, d / 2, C(0xa9a49b));
   for (let i = 0; i < n; i++) bx(g, 0.02, 0.25, 0.03, -w / 2 + (i + (i % 2 ? 0.12 : 0.88)) * w / n, 1.0, d / 2 + 0.01, M.metal); return g; };
@@ -1244,8 +1266,8 @@ box(5.84, 5.92, L1 + 0.001, L1 + 0.004, 6.68, 7.48, C(0x9aa0a6, 0.3, 0.8), 1, { 
   box(5.95, 5.99, L1 + 1.0, L1 + 1.1, 6.95, 7.12, steel, 1); }
 place(F.towelRad(1.2), 4.03, 7.2, R.E, 1);
 
-place(F.bed(1.8, 2.1, 0xe7ddd0), 1.1, 8.05, R.E, 1);               // bedroom 1: head against left wall
-place(F.nightstand(), 0.25, 6.85, R.E, 1); place(F.nightstand(), 0.25, 9.25, R.E, 1);
+place(F.bjorksnas(), 1.09, 8.05, R.E, 1);                          // bedroom 1: head against left wall
+place(F.bjorksnasTable(), 0.21, 6.785, R.E, 1); place(F.bjorksnasTable(), 0.21, 9.32, R.E, 1);
 place(F.rug(2.4, 1.6, 0x9eaeb8), 1.9, 8.05, 0, 1, false);
 place(F.wardrobe(2.0, 0.6), 5.0, 7.98, R.S, 1);
 place(F.dresser(1.2, false), 4.0, 9.95, R.N, 1);
