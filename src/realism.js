@@ -65,7 +65,7 @@ const MAPPED = { cladding: [-1, 2.2], roof: [1, 3], garageWood: [1, 1.6], fence:
   wallTileW: [1, 1.6], wallTileD: [-1, 1.6], tileWarm: [1, 1.4], tileGrey: [1, 1.4], oak: [1, 0.7], stairWood: [1, 0.7], ply: [1, 0.6],
   gravel: [1, 1.4], redRoad: [1, 1.6], asphalt: [1, 1.2], grass: [1, 1.6], carpet: [1, 1], planks: [1, 0.45], garageDoor: [1, 1] };
 const NAMED = {
-  terracotta: { s: 160, b: 0.012, c: 0.03 }, plaster: { s: 160, b: 0.012, c: 0.015 }, ceiling: { s: 160, b: 0.015, c: 0.01 }, pour: { s: 3, b: 0.004, r: 0.35, c: 0.05 },
+  terracotta: { s: 160, b: 0.012, c: 0.03 }, plaster: { s: 160, b: 0.012, c: 0.015 }, ceiling: { s: 160, b: 0.015, c: 0.01 }, turf: { s: 6, b: 0.03, c: 0.07 }, pour: { s: 3, b: 0.004, r: 0.35, c: 0.05 },
   hedge: { s: 26, b: 0.7, c: 0.4, sss: 0.5 }, beech: { s: 26, b: 0.7, c: 0.4, sss: 0.4 }, bitumen: { s: 90, b: 0.3, c: 0.1 }, concrete: { s: 40, b: 0.15, c: 0.12 },
 };
 const BY_COLOR = {
@@ -237,7 +237,7 @@ function particles(count, kind, uniforms, additive) {
   const seed = new Float32Array(count * 4); for (let i = 0; i < seed.length; i++) seed[i] = Math.random();
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3)); g.setAttribute('seed', new THREE.BufferAttribute(seed, 4));
   const motion = {
-    fire: `float a = fract(seed.x + time * (0.7 + seed.y * 0.7)); vec3 p = origin + vec3((seed.z - 0.5) * 0.5, a * (0.22 + 0.16 * seed.w), (seed.w - 0.5) * 0.18);
+    fire: `float a = fract(seed.x + time * (0.7 + seed.y * 0.7)); vec3 p = origin + vec3((seed.z - 0.5) * 0.42, a * (0.2 + 0.14 * seed.w), (seed.w - 0.5) * 0.12);
       p.x += sin(time * 5.0 + seed.y * 40.0) * 0.025 * a; p.x = mix(p.x, origin.x + (floor(seed.z * 3.0) - 1.0) * 0.17, a * 0.7);
       float size = mix(0.13, 0.03, a); vA = smoothstep(0.0, 0.12, a) * (1.0 - a); vC = mix(vec3(3.2, 1.5, 0.35), vec3(1.8, 0.25, 0.03), a);`,
     smoke: `float a = fract(seed.x + time * 0.055); vec3 p = origin + vec3((seed.y - 0.5) * 0.25 - a * a * 2.6, a * 3.4, (seed.z - 0.5) * 0.25 + a * a * 1.8);
@@ -376,10 +376,10 @@ export function createRealism({ renderer, scene, camera, sun, hemi, roomLights, 
     b.envLawn = lawn.material.color; b.envLawnDay = b.envLawn.clone();
     // particles and the flickering fire light
     const pu = (x, y, z) => ({ ...b.u, rDay: shared.rDay, origin: { value: new THREE.Vector3(x, y, z) } });
-    b.fire = add(particles(isTouch ? 50 : 110, 'fire', pu(2.35, 0.7, 6.95), true), levelGroups[0]);
+    b.fire = add(particles(isTouch ? 50 : 110, 'fire', pu(2.415, 0.56, 6.885), true), levelGroups[0]);
     add(particles(isTouch ? 20 : 45, 'smoke', pu(3.0, chimneyTop, 2.7), false), levelGroups[3]);
     add(particles(isTouch ? 80 : 320, 'dust', pu(3.0, 1.35, 5.2), true), levelGroups[0]);
-    b.fireLight = add(new THREE.PointLight(0xff8a3c, 3, 4.5, 1.8), levelGroups[0]); b.fireLight.position.set(2.75, 0.95, 7.5);
+    b.fireLight = add(new THREE.PointLight(0xff8a3c, 3, 4.5, 1.8), levelGroups[0]); b.fireLight.position.set(2.55, 0.9, 7.25);
     b.oldFlames = []; scene.traverse(o => { if (o.isMesh && o.geometry.type === 'ConeGeometry' && o.material.emissiveIntensity > 1) b.oldFlames.push(o); });
     if (!isTouch) b.floor = floorReflection();
     // post-processing chain
