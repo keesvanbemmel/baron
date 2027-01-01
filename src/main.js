@@ -165,6 +165,7 @@ const M = {
   cladding: std({ map: texCladding, roughness: 0.9 }),
   plaster: std({ color: 0xe7e7e5 }),
   pour: std({ color: 0x9a9188, roughness: 0.28 }),     // seamless poured floor, Senso Fusion Earth (colour taken from photos)
+  greenFloor: std({ color: 0xb4c6a6, roughness: 0.5 }),  // attic: cement screed in light green concrete paint (shade estimated)
   turf: std({ color: 0x6b5344, roughness: 0.8 }),      // bathroom walls, Senso Wall Covering 'Turf': brown (exact shade estimated)
   ceiling: std({ color: 0xfafaf8 }),
   roof: std({ map: texRoof, roughness: 0.8 }),
@@ -203,6 +204,7 @@ const M = {
   planks: std({ map: texPlanks, roughness: 0.55 }),
   terracotta: std({ color: 0xad7b66, roughness: 0.95 }),
   frosted: new THREE.MeshPhysicalMaterial({ color: 0xe8eef0, roughness: 0.6, transparent: true, opacity: 0.85 }),
+  satin: new THREE.MeshPhysicalMaterial({ color: 0xbfcaca, roughness: 0.55, transparent: true, opacity: 0.85 }),   // satin door glass
   floorGrey: std({ map: texFloorGrey, roughness: 0.6 }),
   wallTileW: std({ map: texWallWhite, roughness: 0.55 }),
   wallTileD: std({ map: texWallDark, roughness: 0.5 }),
@@ -306,6 +308,51 @@ function doorLeaf(hx, hz, angle, w, base, lvl, mat = M.doorWhite, h = 2.3) {
   knob.position.set(w - 0.08, 1.02, 0); g.add(knob);
   g.position.set(hx, base, hz); g.rotation.y = -angle;
   levelGroups[lvl].add(g);
+}
+
+// Svedex interior doors (door order), proportions measured from the pictures in the order. AE = four panels above
+// each other, CA = one panel on top and two tall ones below. AE34 clear glass, AE48 and CA15 satin glass on top.
+function panelDoor(hx, hz, angle, w, base, lvl, type, opt = {}) {
+  const g = new THREE.Group(), h = 2.3, W = M.doorWhite, ae = type.startsWith('AE');
+  const b = (x0, x1, y0, y1, t, m = W) => { const q = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, t), m); q.position.set((x0 + x1) / 2, (y0 + y1) / 2, 0); q.castShadow = !m.transparent; q.receiveShadow = true; g.add(q); };
+  const e = 0.022, st = (ae ? 0.2 : 0.183) * w, fill = (x0, x1, y0, y1, kind) => {     // moulded edge, then glass or a recessed panel
+    const i = 0.016, a = [x0 - e, x1 + e, y0 - e, y1 + e], c = [x0, x1, y0, y1], v = [];
+    for (const z of [1, -1]) for (const [p, q] of [[[0, 2], [1, 2]], [[1, 2], [1, 3]], [[1, 3], [0, 3]], [[0, 3], [0, 2]]]) {
+      const A = [a[p[0]], a[p[1]], z * 0.02], B2 = [a[q[0]], a[q[1]], z * 0.02], D = [c[q[0]], c[q[1]], z * 0.006], E = [c[p[0]], c[p[1]], z * 0.006];
+      v.push(...(z > 0 ? [A, B2, D, A, D, E] : [A, D, B2, A, E, D]).flat());
+    }
+    const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); mg.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(v.length / 3 * 2), 2)); mg.computeVertexNormals();
+    const mm = new THREE.Mesh(mg, W); mm.receiveShadow = true; g.add(mm);
+    if (kind) return b(x0, x1, y0, y1, 0.008, kind);
+    b(x0, x1, y0, y1, 0.012); if (!ae) b(x0 + i, x1 - i, y0 + i, y1 - i, 0.02);
+  };
+  const ys = [], cells = [];                                      // ys: panel rows [bottom, top]
+  if (ae) { for (let i = 0; i < 4; i++) { const y0 = h * (0.087 + i * 0.2157); ys.push([y0, y0 + h * 0.173]); cells.push([st, w - st, ...ys[i], type === 'AE34' ? M.glass : type === 'AE48' && i === 3 ? M.satin : null]); } }
+  else {
+    ys.push([h * 0.075, h * 0.68], [h * 0.751, h * 0.935]); const m = w / 2, c = 0.075 * w;
+    cells.push([st, m - c, ...ys[0]], [m + c, w - st, ...ys[0]]); b(m - c + e, m + c - e, ys[0][0] - e, ys[0][1] + e, 0.04);
+    if (type === 'CA15') { const u = w - 2 * st, bar = 0.05 * u, s1 = st + 0.368 * u, s2 = w - st - 0.368 * u; cells.push([st, w - st, ...ys[1], M.satin]); for (const x of [s1, s2 - bar]) b(x, x + bar, ...ys[1], 0.03); }
+    else cells.push([st, w - st, ...ys[1]]);
+  }
+  for (const c of cells) fill(...c);
+  b(0, st - e, 0, h, 0.04); b(w - st + e, w, 0, h, 0.04);                    // stiles and rails
+  [0, ...ys.flat(), h].forEach((y, i, a) => { if (i % 2 === 0) b(st - e, w - st + e, y + (i ? e : 0), a[i + 1] - (i + 1 < a.length - 1 ? e : 0), 0.04); });
+  const cyl = (r0, r1, len, m, x, y, z, ax) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, len, 20), m); if (ax === 'z') q.rotation.x = Math.PI / 2; if (ax === 'x') q.rotation.z = Math.PI / 2; q.position.set(x, y, z); g.add(q); };
+  const hxx = w - 0.06, hy = 1.05;
+  if (opt.handle) for (const s of opt.sides || [1, -1]) {                    // Mood: round steel bar; Enzi: black grip with steel collar and tip
+    cyl(0.026, 0.026, 0.01, M.metal, hxx, hy, s * 0.025, 'z'); cyl(0.0095, 0.0095, 0.045, M.metal, hxx, hy, s * 0.047, 'z');
+    if (opt.handle === 'mood') cyl(0.0095, 0.0095, 0.14, M.metal, hxx - 0.0605, hy, s * 0.066, 'x');
+    else { cyl(0.009, 0.009, 0.03, M.metal, hxx - 0.008, hy, s * 0.066, 'x'); cyl(0.013, 0.010, 0.05, M.black, hxx - 0.048, hy, s * 0.066, 'x'); cyl(0.009, 0.013, 0.035, M.black, hxx - 0.0905, hy, s * 0.066, 'x'); cyl(0.006, 0.009, 0.014, M.metal, hxx - 0.115, hy, s * 0.066, 'x'); }
+    if (opt.lock) { cyl(0.026, 0.026, 0.01, M.metal, hxx, hy - 0.08, s * 0.025, 'z'); cyl(0.008, 0.008, 0.02, M.metal, hxx, hy - 0.08, s * 0.035, 'z'); }
+  }
+  g.position.set(hx, base, hz); g.rotation.y = -angle; levelGroups[lvl].add(g);
+}
+// White door frame around an opening a..b (5 cm wide, door height 2.30) in a wall f0..f1.
+const DOOR_HI = 2.35;
+function doorFrame(axis, f0, f1, a, b, base, lvl) {
+  const o = 0.012, t = 0.05, P = (p0, p1, y0, y1) => axis === 'x' ? box(p0, p1, base + y0, base + y1, f0 - o, f1 + o, M.trim, lvl) : box(f0 - o, f1 + o, base + y0, base + y1, p0, p1, M.trim, lvl);
+  { const m = lvl ? M.planks : M.pour, n = { cast: false }; if (axis === 'x') box(a, b, base - 0.02, base + 0.001, f0 - 0.005, f1 + 0.005, m, lvl, n); else box(f0 - 0.005, f1 + 0.005, base - 0.02, base + 0.001, a, b, m, lvl, n); }
+  P(a - o, a + t, 0, DOOR_HI + o); P(b - t, b + o, 0, DOOR_HI + o); P(a + t, b - t, DOOR_HI - t + 0.004, DOOR_HI + o);
 }
 
 // ---------------------------------------------------------------- room floors & labels
@@ -499,7 +546,7 @@ endExtra(_ex_lamp);
   floorRect(1.44, 2.67, 3.24, 3.83, B, M.pour, lv);
   walkRects.push({ x0: 0, x1: IN_W, z0: 0, z1: IN_L, y: 0 });   // thresholds (walls still block)
   floorRect(0, 1.10, 2.79, 3.70, B, M.pour, lv);        // toilet
-  floorRect(1.44, 2.67, 2.79, 3.19, B, M.pour, lv);      // meter cupboard
+  floorRect(1.83, 2.67, 2.79, 3.19, B, M.pour, lv);      // meter cupboard
   floorRect(2.34, 5.63, IN_L, 11.63, B, M.pour, lv);          // bay window
   walkRects.push({ x0: -0.42, x1: 0.02, z0: 4.13, z1: 5.07, y: 0 }); // front door threshold
   walkRects.push({ x0: 5.98, x1: 6.45, z0: 1.35, z1: 2.20, y: 0 });  // garden door thresholds
@@ -551,22 +598,25 @@ endExtra(_ex_lamp);
   // interior walls (10 cm stud / brick)
   const W = (axis, f0, f1, s0, s1, ops) => wall(axis, f0, f1, s0, s1, B, CEIL, ops, M.plaster, lv);
   W('x', 2.67, 2.79, 0, 2.77);                                          // kitchen | toilet & meter cupboard
-  box(1.10, 1.44, B, B + CEIL, 2.79, 3.83, M.plaster, lv, { collide: true }); // shaft
-  W('x', 3.70, 3.83, 0, 1.10, [{ a: 0.15, b: 0.95, lo: 0, hi: 2.3 }]);    // toilet door wall
-  W('x', 3.19, 3.24, 1.44, 2.67, [{ a: 1.6, b: 2.5, lo: 0, hi: 2.3 }]);   // meter cupboard front
+  box(1.10, 1.83, B, B + CEIL, 2.79, 3.83, M.plaster, lv, { collide: true }); // shaft
+  W('x', 3.70, 3.83, 0, 1.10, [{ a: 0.04, b: 1.02, lo: 0, hi: DOOR_HI }]);    // toilet door wall
+  W('x', 3.19, 3.24, 1.83, 2.67, [{ a: 1.85, b: 2.66, lo: 0, hi: DOOR_HI }]);   // meter cupboard front
   W('z', 2.67, 2.77, 2.67, 6.54, [{ a: 3.95, b: 4.90, lo: 0, hi: 2.3 }]); // hall | living
-  W('x', 4.93, 5.04, 1.60, 2.67);                                       // under-stairs cupboard
+  W('x', 4.93, 5.04, 1.60, 2.67, [{ a: 1.73, b: 2.645, lo: 0, hi: DOOR_HI }]);                                       // under-stairs cupboard
   W('x', 6.41, 6.54, 0, 2.77);                                          // stairs | living
-  doorLeaf(0.95, 3.83, Math.PI / 2, 0.78, B, lv);                       // toilet
-  doorLeaf(1.6, 3.24, Math.PI / 2 - 0.3, 0.88, B, lv);                  // meter cupboard
-  box(1.62, 2.65, B, 2.3, 5.04, 5.07, M.doorWhite, lv);                 // cupboard door (closed)
+  // doors: hinge sides from the drawing, types from the door order
+  doorFrame('x', 3.70, 3.83, 0.04, 1.02, B, lv); doorFrame('x', 3.19, 3.24, 1.85, 2.66, B, lv); doorFrame('x', 4.93, 5.04, 1.73, 2.645, B, lv);
+  panelDoor(0.09, 3.83, 0.45, 0.88, B, lv, 'AE48', { handle: 'mood', lock: true });                     // toilet, ajar
+  panelDoor(2.61, 3.222, Math.PI, 0.71, B, lv, 'AE44', { handle: 'mood', sides: [-1] });                // meter cupboard, closed
+  panelDoor(2.595, 4.948, Math.PI, 0.815, B, lv, 'AE44', { handle: 'mood', sides: [1] });               // under-stairs cupboard, closed
+  colliders.push({ x0: 1.85, x1: 2.66, z0: 3.19, z1: 3.24, y0: 0, y1: 2.3, lvl: lv }, { x0: 1.73, x1: 2.645, z0: 4.93, z1: 5.04, y0: 0, y1: 2.3, lvl: lv });
 
   // ceiling (bottom of first floor package) — with stair hole
   ceilingWithHole(lv, B + CEIL, L1 - 0.02);
 
   room('Kitchen', lv, [[0, 6, 0, 2.67]], [4.2, 2.4]);
   room('Toilet', lv, [[0, 1.1, 2.79, 3.7]], [0.55, 3.55, 0.45]);
-  room('Meter cupboard', lv, [[1.44, 2.67, 2.79, 3.19]]);
+  room('Meter cupboard', lv, [[1.83, 2.67, 2.79, 3.19]]);
   room('Hall', lv, [[0, 2.67, 3.24, 6.41]], [1.4, 4.35, 0.8]);
   room('Living room', lv, [[2.77, 6, 2.67, 6.54], [0, 6, 6.54, 10.2], [2.34, 5.63, 10.2, 11.63]], [3.0, 9.5]);
 }
@@ -617,7 +667,7 @@ function ceilingWithHole(lv, y0, y1, extra = []) {
   floorRect(0, IN_W, 6.54, IN_L, B, M.carpet, lv);           // bedroom 1
   floorRect(0, 3.87, 6.40, 6.54, B, M.planks, lv);
   floorRect(3.87, IN_W, 7.55, 7.66, B, M.carpet, lv, false);
-  walkRects.push({ x0: 0, x1: 6, z0: 3.6, z1: 3.9, y: B }, { x0: 3.8, x1: 4.05, z0: 4.88, z1: 5.78, y: B }, { x0: 2.9, x1: 3.85, z0: 6.35, z1: 6.6, y: B });
+  walkRects.push({ x0: 0, x1: 6, z0: 3.6, z1: 3.9, y: B }, { x0: 3.8, x1: 4.05, z0: 4.85, z1: 5.83, y: B }, { x0: 2.9, x1: 3.85, z0: 6.35, z1: 6.6, y: B });
 
   const oL = [{ a: 0.47, b: 1.32, lo: 0.85, hi: 2.45 }, { a: 3.90, b: 4.37, lo: 0.5, hi: 2.55 }, { a: 4.87, b: 5.34, lo: 0.5, hi: 2.55 }, { a: 5.84, b: 6.31, lo: 0.5, hi: 2.55 }, { a: 8.73, b: 9.58, lo: 0.85, hi: 2.45 }];
   const oR = [{ a: 0.46, b: 1.33, lo: 0.85, hi: 2.45 }, { a: 4.66, b: 5.54, lo: 1.1, hi: 2.45 }, { a: 8.72, b: 9.59, lo: 0.85, hi: 2.45 }];
@@ -637,15 +687,17 @@ function ceilingWithHole(lv, y0, y1, extra = []) {
   W('x', 2.67, 2.79, 0, 1.70);                                           // bedroom 3 | toilet
   W('z', 1.05, 1.30, 2.79, 3.70); box(1.30, 1.70, B, B + CEIL, 2.67, 3.70, M.plaster, lv, { collide: true }); // shaft
   W('z', 2.72, 2.84, 0, 3.83);                                           // bedroom 3 | bedroom 2
-  W('x', 3.70, 3.83, 0, IN_W, [{ a: 0.10, b: 0.95, lo: 0, hi: 2.3 }, { a: 1.75, b: 2.65, lo: 0, hi: 2.3 }, { a: 2.90, b: 3.80, lo: 0, hi: 2.3 }]);
-  W('z', 3.87, 3.98, 3.83, 7.66, [{ a: 4.88, b: 5.78, lo: 0, hi: 2.3 }]); // landing | bathroom
+  W('x', 3.70, 3.83, 0, IN_W, [{ a: 0.04, b: 1.02, lo: 0, hi: DOOR_HI }, { a: 1.73, b: 2.71, lo: 0, hi: DOOR_HI }, { a: 2.86, b: 3.84, lo: 0, hi: DOOR_HI }]);
+  W('z', 3.87, 3.98, 3.83, 7.66, [{ a: 4.85, b: 5.83, lo: 0, hi: DOOR_HI }]); // landing | bathroom
   W('x', 7.55, 7.66, 3.98, IN_W);                                        // bathroom | bedroom 1
-  W('x', 6.40, 6.54, 0, 3.87, [{ a: 2.90, b: 3.85, lo: 0, hi: 2.3 }]);   // landing | bedroom 1
-  doorLeaf(0.95, 3.83, Math.PI / 2, 0.82, B, lv);
-  doorLeaf(1.75, 3.70, -Math.PI / 2, 0.88, B, lv);
-  doorLeaf(2.90, 3.70, -Math.PI / 2, 0.88, B, lv);                    // opens against the wardrobe wall (photo)
-  doorLeaf(3.87, 4.88, Math.PI, 0.88, B, lv);                      // bathroom door opens onto the landing
-  doorLeaf(2.90, 6.54, Math.PI / 2, 0.93, B, lv);
+  W('x', 6.40, 6.54, 0, 3.87, [{ a: 2.87, b: 3.85, lo: 0, hi: DOOR_HI }]);   // landing | bedroom 1
+  for (const [a, b] of [[0.04, 1.02], [1.73, 2.71], [2.86, 3.84]]) doorFrame('x', 3.70, 3.83, a, b, B, lv);
+  doorFrame('z', 3.87, 3.98, 4.85, 5.83, B, lv); doorFrame('x', 6.40, 6.54, 2.87, 3.85, B, lv);
+  panelDoor(0.09, 3.83, 0.45, 0.88, B, lv, 'CA15', { handle: 'enzi', lock: true });                     // toilet, ajar
+  panelDoor(2.66, 3.69, -Math.PI / 2, 0.88, B, lv, 'CA08', { handle: 'enzi' });                         // bedroom 3
+  panelDoor(2.91, 3.69, -Math.PI / 2, 0.88, B, lv, 'CA08', { handle: 'enzi' });                         // bedroom 2, opens against the wardrobe wall (photo)
+  panelDoor(3.86, 4.90, Math.PI - 0.35, 0.88, B, lv, 'CA15', { handle: 'enzi', lock: true });           // bathroom, opens onto the landing
+  panelDoor(3.80, 6.55, Math.PI / 2, 0.88, B, lv, 'CA08', { handle: 'enzi' });                          // bedroom 1
   // railings around the stair hole
   railing(lv, B, [[0.85, 5.30], [1.81, 5.30]]);
   railing(lv, B, [[2.65, 5.30], [2.65, 6.40]]);
@@ -672,10 +724,10 @@ function railing(lv, B, pts, h = 1.0) {
 // ================================================================= ATTIC (level 2) + ROOF (level 3)
 {
   const lv = 2, B = L2;
-  floorRect(0, IN_W, 0, 5.30, B, M.ply, lv);
-  floorRect(2.65, IN_W, 5.30, 6.40, B, M.ply, lv);
-  floorRect(0, IN_W, 6.40, IN_L, B, M.ply, lv);
-  floorRect(-0.37, 0, 3.0, 7.15, B, M.ply, lv);
+  floorRect(0, IN_W, 0, 5.30, B, M.greenFloor, lv);
+  floorRect(2.65, IN_W, 5.30, 6.40, B, M.greenFloor, lv);
+  floorRect(0, IN_W, 6.40, IN_L, B, M.greenFloor, lv);
+  floorRect(-0.37, 0, 3.0, 7.15, B, M.greenFloor, lv);
   // knee walls (kniescho t) at 1.0+ m line, interrupted by the front gable nook
   const KH = roofUnder(0.62) - B;
   const knee = (x0, x1, z0, z1) => box(x0, x1, B, B + KH, z0, z1, M.ply, lv, { collide: true });
@@ -1199,7 +1251,6 @@ place(F.wardrobe(2.0, 0.6), 5.0, 7.98, R.S, 1);
 place(F.dresser(1.2, false), 4.0, 9.95, R.N, 1);
 place(F.armchair(0xa08c78), 5.4, 9.45, -Math.PI * 0.75, 1);
 place(F.plant(1.0), 3.4, 9.9, 0, 1);
-place(F.plant(1.1), 3.6, 6.15, 0, 1);                              // landing
 
 // ---- attic
 place(F.installations(), 1.55, 3.3, R.S, 2);
@@ -1291,23 +1342,22 @@ endExtra(_ex_car);
   // bathroom: seamless wall covering up to the ceiling, no tiles
   wall('z', IN_W - T, IN_W, 3.83, 6.60, B, CEIL, [{ a: 4.66, b: 5.54, lo: 1.1, hi: 2.45 }], M.turf, 1, false);
   wall('z', IN_W - T, IN_W, 6.60, 7.55, B, CEIL, [], M.turf, 1, false);
-  wall('z', 3.98, 3.98 + T, 3.83, 6.60, B, CEIL, [{ a: 4.88, b: 5.78, lo: 0, hi: 2.3 }], M.turf, 1, false);
+  wall('z', 3.98, 3.98 + T, 3.83, 6.60, B, CEIL, [{ a: 4.85, b: 5.83, lo: 0, hi: DOOR_HI }], M.turf, 1, false);
   wall('z', 3.98, 3.98 + T, 6.60, 7.55, B, CEIL, [], M.turf, 1, false);
   wall('x', 3.83, 3.83 + T, 3.98, IN_W, B, CEIL, [], M.turf, 1, false);
   wall('x', 7.55 - T, 7.55, 3.98, IN_W, B, CEIL, [], M.turf, 1, false);
   // bedroom 2: terracotta walls, white skirting and door frame, dark window sills, air conditioning
-  { const P = 0.008, t = M.terracotta, x0 = 2.84, x1 = IN_W, z1 = 3.70, w1 = [{ a: 3.94, b: 4.81, lo: 0.85, hi: 2.45 }], w2 = [{ a: 0.46, b: 1.33, lo: 0.85, hi: 2.45 }], dr = [{ a: 2.90, b: 3.80, lo: 0, hi: 2.3 }];
+  { const P = 0.008, t = M.terracotta, x0 = 2.84, x1 = IN_W, z1 = 3.70, w1 = [{ a: 3.94, b: 4.81, lo: 0.85, hi: 2.45 }], w2 = [{ a: 0.46, b: 1.33, lo: 0.85, hi: 2.45 }], dr = [{ a: 2.86, b: 3.84, lo: 0, hi: DOOR_HI }];
     wall('x', 0, P, x0, x1, B, CEIL, w1, t, 1, false); wall('z', x1 - P, x1, 0, z1, B, CEIL, w2, t, 1, false); wall('z', x0, x0 + P, 0, z1, B, CEIL, [], t, 1, false); wall('x', z1 - P, z1, x0, x1, B, CEIL, dr, t, 1, false);
     const s = 0.02, h = 0.09, w = M.trim; box(x0, x1, B, B + h, 0, s, w, 1); box(x1 - s, x1, B, B + h, 0, z1, w, 1); box(x0, x0 + s, B, B + h, 0, z1, w, 1); box(3.88, x1, B, B + h, z1 - s, z1, w, 1);
-    box(3.80, 3.88, B, B + 2.38, z1 - s, z1, w, 1); box(2.85, 2.90, B, B + 2.38, z1 - s, z1, w, 1); box(2.85, 3.88, B + 2.30, B + 2.38, z1 - s, z1, w, 1);
     box(3.90, 4.85, B + 0.83, B + 0.855, -0.24, 0.04, C(0x1e2224, 0.25), 1); box(x1 - 0.04, x1 + 0.24, B + 0.83, B + 0.855, 0.42, 1.37, C(0x1e2224, 0.25), 1);
     box(2.92, 3.74, B + 2.2, B + 2.5, 0.01, 0.23, C(0xf4f4f2, 0.4), 1); box(2.95, 3.71, B + 2.21, B + 2.235, 0.225, 0.235, C(0x8d8f8f, 0.5), 1); }
   // toilets (both floors): white wall tiles to 1.50 m
-  for (const [lv, x1, base, door] of [[0, 1.10, L0, [0.15, 0.95]], [1, 1.05, L1, [0.10, 0.95]]]) {
+  for (const [lv, x1, base, door] of [[0, 1.10, L0, [0.04, 1.02]], [1, 1.05, L1, [0.04, 1.02]]]) {
     wall('z', 0, T, 2.79, 3.70, base, 1.5, [], M.wallTileW, lv, false);
     wall('z', x1 - T, x1, 2.79, 3.70, base, 1.5, [], M.wallTileW, lv, false);
     wall('x', 2.79, 2.79 + T, 0, x1, base, 1.5, [], M.wallTileW, lv, false);
-    wall('x', 3.70 - T, 3.70, 0, x1, base, 1.5, [{ a: door[0], b: door[1], lo: 0, hi: 2.3 }], M.wallTileW, lv, false);
+    wall('x', 3.70 - T, 3.70, 0, x1, base, 1.5, [{ a: door[0], b: door[1], lo: 0, hi: DOOR_HI }], M.wallTileW, lv, false);
   }
 }
 
@@ -1331,13 +1381,15 @@ endExtra(_ex_car);
   for (const dx of [0.2, 0.36, 0.52]) { const f = flame.clone(); f.position.set(gx0 + dx, hb + 0.17, gz0 + 0.16); levelGroups[lv].add(f); }
   box(gx0, gx1, hb, ht, fz1 - 0.006, fz1, M.glass, lv); box(gx0, gx0 + 0.006, hb, ht, gz0, fz1 - 0.006, M.glass, lv); box(gx1 - 0.006, gx1, hb, ht, gz0, fz1 - 0.006, M.glass, lv);
   box(fx0, fx1, ht, CEIL, fz0, fz1, white, lv);                                         // chimney breast up to the ceiling
-  // white sliding barn door with four glass panes, parked open beside the hall doorway, on a steel rail
-  const dx0 = 2.79, dx1 = 2.84, dz0 = 4.92, dz1 = 5.90;
-  box(dx0, dx1, 0, 2.3, dz0, dz0 + 0.12, M.doorWhite, lv); box(dx0, dx1, 0, 2.3, dz1 - 0.12, dz1, M.doorWhite, lv);
-  for (const [y0, y1] of [[0, 0.18], [0.66, 0.74], [1.18, 1.26], [1.7, 1.78], [2.22, 2.3]]) box(dx0, dx1, y0, y1, dz0, dz1, M.doorWhite, lv);
-  for (const [y0, y1] of [[0.18, 0.66], [0.74, 1.18], [1.26, 1.7], [1.78, 2.22]]) box(dx0 + 0.02, dx1 - 0.02, y0, y1, dz0 + 0.12, dz1 - 0.12, M.glass, lv);
-  colliders.push({ x0: dx0, x1: dx1, z0: dz0, z1: dz1, y0: 0, y1: 2.3, lvl: lv });
-  box(2.85, 2.87, 2.35, 2.39, 3.85, 6.0, M.metal, lv);
+  // sliding door AE34 (clear glass) in front of the wall on a round steel rail; slides open towards the kitchen (photo)
+  box(2.66, 2.78, -0.02, 0.001, 3.95, 4.90, M.pour, lv, { cast: false });               // floor runs through the opening
+  const dz0 = 2.96, dw = 0.98, rx = 2.83;
+  panelDoor(rx, dz0, Math.PI / 2, dw, 0.01, lv, 'AE34');
+  colliders.push({ x0: 2.80, x1: 2.86, z0: dz0, z1: dz0 + dw, y0: 0, y1: 2.3, lvl: lv });
+  const bar = (r, len, x, y, z, ax) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 20), M.metal); if (ax === 'z') q.rotation.x = Math.PI / 2; else q.rotation.z = Math.PI / 2; q.position.set(x, y, z); q.castShadow = true; levelGroups[lv].add(q); };
+  bar(0.0125, 2.10, rx, 2.37, 3.89, 'z');
+  for (const z of [2.95, 3.75, 4.35, 4.85]) bar(0.009, 0.06, 2.80, 2.37, z, 'x');                       // wall brackets
+  for (const z of [dz0 + 0.17, dz0 + dw - 0.17]) { box(rx - 0.006, rx + 0.006, 2.25, 2.41, z - 0.02, z + 0.02, M.metal, lv); bar(0.03, 0.02, rx, 2.405, z, 'x'); }   // hangers with wheels
   // kitchen: lowered ceiling box over the island (extractor in its underside), air-conditioning unit on the gable wall
   box(1.45, 4.65, 2.30, CEIL - 0.001, 0.80, 1.92, M.ceiling, lv);
   box(4.35, 5.25, 2.12, 2.42, 0.0, 0.22, C(0xf4f4f2, 0.4), lv); box(4.38, 5.22, 2.13, 2.15, 0.2, 0.225, C(0xcfcfcc, 0.5), lv);

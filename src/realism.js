@@ -65,7 +65,7 @@ const MAPPED = { cladding: [-1, 2.2], roof: [1, 3], garageWood: [1, 1.6], fence:
   wallTileW: [1, 1.6], wallTileD: [-1, 1.6], tileWarm: [1, 1.4], tileGrey: [1, 1.4], oak: [1, 0.7], stairWood: [1, 0.7], ply: [1, 0.6],
   gravel: [1, 1.4], redRoad: [1, 1.6], asphalt: [1, 1.2], grass: [1, 1.6], carpet: [1, 1], planks: [1, 0.45], garageDoor: [1, 1] };
 const NAMED = {
-  terracotta: { s: 160, b: 0.012, c: 0.03 }, plaster: { s: 160, b: 0.012, c: 0.015 }, ceiling: { s: 160, b: 0.015, c: 0.01 }, turf: { s: 6, b: 0.03, c: 0.07 }, pour: { s: 3, b: 0.004, r: 0.35, c: 0.05 },
+  terracotta: { s: 160, b: 0.012, c: 0.03 }, plaster: { s: 160, b: 0.012, c: 0.015 }, ceiling: { s: 160, b: 0.015, c: 0.01 }, turf: { s: 6, b: 0.03, c: 0.07 }, greenFloor: { s: 9, b: 0.03, c: 0.05 }, pour: { s: 3, b: 0.004, r: 0.35, c: 0.05 },
   hedge: { s: 26, b: 0.7, c: 0.4, sss: 0.5 }, beech: { s: 26, b: 0.7, c: 0.4, sss: 0.4 }, bitumen: { s: 90, b: 0.3, c: 0.1 }, concrete: { s: 40, b: 0.15, c: 0.12 },
 };
 const BY_COLOR = {

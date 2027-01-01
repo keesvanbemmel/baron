@@ -87,7 +87,7 @@ export function createMii() {
   const car = new THREE.Group(), O = smooth(OUTLINE, 3), n = O.length, len = [0];
   for (let i = 1; i < n; i++) len.push(len[i - 1] + Math.hypot(O[i][0] - O[i - 1][0], O[i][1] - O[i - 1][1]));
   const nrm = O.map((_, i) => { const a = O[Math.max(0, i - 1)], b = O[Math.min(n - 1, i + 1)], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / d, (b[0] - a[0]) / d]; });
-  const paint = map => new THREE.MeshStandardMaterial({ color: 0xfefefe, map, roughness: 0.24, metalness: 0.05, side: THREE.DoubleSide });
+  const paint = (map, name) => new THREE.MeshStandardMaterial({ name, color: 0xfefefe, map, roughness: 0.24, metalness: 0.05, side: THREE.DoubleSide });
   const mesh = (pos, uv, idx, mat) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); car.add(m); return m; };
   const R = 0.055, K = 24;                          // edge rounding, strips across the width
   // skin over bonnet, windscreen, roof and tailgate
@@ -97,9 +97,9 @@ export function createMii() {
       pos.push(O[i][0] - nrm[i][0] * drop, O[i][1] - nrm[i][1] * drop, z); uv.push((z + 0.9) / 1.8, len[i] / len[n - 1]);
       if (i && j) { const a = (i - 1) * (K + 1) + j - 1, b = a + 1, c = a + K + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
     }
-    mesh(pos, uv, idx, paint(topTexture(O, len))); }
+    mesh(pos, uv, idx, paint(topTexture(O, len), 'carTop')); }
   // sides, with real wheel arches
-  { const inner = O.map(([x, y], i) => [x - nrm[i][0] * (R - 0.006), y - nrm[i][1] * (R - 0.006)]), xs = inner.map(p => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs), N = 150, M = 22, side = paint(sideTexture());
+  { const inner = O.map(([x, y], i) => [x - nrm[i][0] * (R - 0.006), y - nrm[i][1] * (R - 0.006)]), xs = inner.map(p => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs), N = 150, M = 22, side = paint(sideTexture(), 'carSide');
     const span = x => { let lo = 9, hi = -9; for (let i = 1; i < n; i++) { const [a, b] = [inner[i - 1], inner[i]]; if ((a[0] - x) * (b[0] - x) <= 0) { const t = a[0] === b[0] ? 0 : (x - a[0]) / (b[0] - a[0]), y = a[1] + t * (b[1] - a[1]); lo = Math.min(lo, y); hi = Math.max(hi, y); } } return [Math.abs(x) < 1.602 ? 0.18 + 0.04 * Math.max(0, Math.abs(x) - 1.45) / 0.15 : lo, hi]; };
     for (const s of [-1, 1]) { const pos = [], uv = [], idx = [];
       for (let i = 0; i <= N; i++) { const x = x0 + (x1 - x0) * (0.5 - 0.5 * Math.cos(Math.PI * i / N)); let [lo, hi] = span(Math.min(x1 - 1e-4, Math.max(x0 + 1e-4, x)));
