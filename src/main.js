@@ -8,6 +8,7 @@ import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockCont
 import { createRealism } from './realism.js';
 import { createMii } from './car.js';
 import { createGardenHouse } from './gardenhouse.js';
+import { createPatio } from './patio.js';
 import { sunAt, sunTimes, NORTH_OFFSET } from './sun.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
@@ -242,7 +243,8 @@ const walkRects = [];   // {x0,x1,z0,z1,y}
 const rooms = [];       // {name,lvl,rects:[[x0,x1,z0,z1]]}
 
 // "extras" = everything that is not the building or the plot (furniture, car, planters...).
-const ghClears = { meshes: [], extras: [], colliders: [] };   // what makes way for the garden house: fence, planter
+const ghClears = { meshes: [], extras: [], colliders: [] };   // what makes way for the garden house: fence, patio furniture
+const ghShows = { extras: [], colliders: [] };                // furniture that stands in the garden house
 // Objects and colliders created between beginExtra() and endExtra() are tagged so they can be toggled.
 function beginExtra() { const seen = new Set(); scene.traverse(o => seen.add(o)); return { seen, c: colliders.length }; }
 function endExtra(t) { scene.traverse(o => { if (!t.seen.has(o)) o.userData.extra = true; }); for (let i = t.c; i < colliders.length; i++) colliders[i].extra = true; }
@@ -250,7 +252,9 @@ let showExtras = true;
 function setExtras(v) { showExtras = v; scene.traverse(o => { if (o.userData.extra) o.visible = v; }); clearForGardenHouse(); }
 function clearForGardenHouse() {
   const v = !gardenHouse.state.visible;
-  ghClears.meshes.forEach(m => { m.visible = v; }); ghClears.extras.forEach(m => { m.visible = v && showExtras; }); ghClears.colliders.forEach(c => { c.h ??= c.y1 - c.y0; c.y0 = v ? GROUND : -99; c.y1 = c.y0 + (v ? c.h : 1); });
+  const turn = (list, on) => list.forEach(c => { c.h ??= c.y1 - c.y0; c.y0 = on ? GROUND : -99; c.y1 = c.y0 + c.h; });
+  ghClears.meshes.forEach(m => { m.visible = v; }); ghClears.extras.forEach(m => { m.visible = v && showExtras; }); turn(ghClears.colliders, v);
+  ghShows.extras.forEach(m => { m.visible = !v && showExtras; }); turn(ghShows.colliders, !v);
 }
 
 function box(x0, x1, y0, y1, z0, z1, mat, lvl, opt = {}) {
@@ -432,7 +436,7 @@ const GROUND = -0.15;
   edge(1, 0, tOnEdge(1, 'x', 6.45), 0.75, M.beech, 0.45);                           // north front garden
   edge(1, tOnEdge(1, 'x', 7.7), 1, 1.7);                                             // along Bernard Leenestraat
   edge(2, 0, 1, 1.7); edge(3, 0, 1, 1.7);
-  { const [m, c] = edge(4, 0, tOnEdge(4, 'x', 11.1), 1.8, M.fence, 0.06); ghClears.meshes.push(m); ghClears.colliders.push(c); }                             // south: wooden fence (photos)
+  { const [m, c] = hedgeSeg(11.06, -5.87, 18.25, -5.87, 1.72, M.fence, 0.06); ghClears.meshes.push(m); ghClears.colliders.push(c); }                             // south: wooden fence, in line with the garage side wall (photos)
   edge(5, tOnEdge(5, 'z', -0.3), tOnEdge(5, 'z', 3.95), 0.75, M.beech, 0.45);       // street side (gaps: driveway, path)
   edge(5, tOnEdge(5, 'z', 5.25), 1, 0.75, M.beech, 0.45);
   edge(6, 0, 1, 0.75, M.beech, 0.45);
@@ -493,11 +497,11 @@ endExtra(_ex_pl);
   flat(6.42, 8.22, -0.45, 3.6, M.patio, GROUND + 0.04, true);                          // three tiles deep by the kitchen...
   flat(6.42, 10.0, 3.6, ZO1, M.patio, GROUND + 0.04, true);                            // ...six tiles deep by the living room
   flat(10.0, 12.9, 6.9, 10.1, M.patio, GROUND + 0.035, true);                          // around the trampoline
-  flat(11.03, 18.25, -5.75, -0.45, M.patio, GROUND + 0.04, true);                      // patio west of the garage, to the back boundary
+  flat(11.03, 18.25, -5.9, -0.45, M.patio, GROUND + 0.04, true);                      // patio west of the garage, to the back boundary
   // plinth around the house
   box(XO0 - 0.02, XO1 + 0.02, GROUND, -0.03, ZO0 - 0.02, ZO1 + 0.02, M.plinth, -1, { cast: false });
 const _ex_tr = beginExtra();
-  // back garden after the photo: no trees; in-ground trampoline, two tall pots and a wooden planter on wheels
+  // back garden after the photo: no trees; in-ground trampoline and two tall pots
   { const tx = 11.35, tz = 8.45, put = (geo, mat, y, x = tx, z = tz) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; site.add(m); return m; };
     put(new THREE.CylinderGeometry(1.5, 1.5, 0.05, 40), C(0x3c4043, 0.8), GROUND + 0.08);
     put(new THREE.CylinderGeometry(1.22, 1.22, 0.055, 40), C(0x15171a, 0.95), GROUND + 0.085);
@@ -508,13 +512,14 @@ const _ex_tr = beginExtra();
         for (let k = 0; k < 16; k++) { const a = k * 2.4, t = 0.2 + 0.5 * ((k * 7) % 16) / 16, b = put(new THREE.CylinderGeometry(0.003, 0.007, 0.85, 5), C(0x6b5b48, 0.9), GROUND + 1.36 + 0.42 * Math.cos(t), x + 0.42 * Math.sin(t) * Math.sin(a), z + 0.42 * Math.sin(t) * Math.cos(a)); b.rotation.order = 'YXZ'; b.rotation.set(t, a, 0); } }
       colliders.push({ x0: x - 0.3, x1: x + 0.3, z0: z - 0.3, z1: z + 0.3, y0: GROUND, y1: GROUND + 0.9, lvl: -1 });
     }
-    ghClears.extras.push(box(12.4, 14.0, GROUND + 0.12, GROUND + 0.62, -1.15, -0.6, M.garageWood, -1, { collide: true })); ghClears.colliders.push(colliders.at(-1));
-    for (let k = 0; k < 7; k++) ghClears.extras.push(put(new THREE.IcosahedronGeometry(0.27 + 0.05 * (k % 3), 1), C(0x3d5c35, 1), GROUND + 0.85 + 0.12 * (k % 2), 12.6 + k * 0.2, -0.88 + 0.06 * ((k % 3) - 1))); }
+  }
   // ornamental cherry by the bay (pink blossom in the photos)
   { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 1.6, 8), C(0x4d3a2c)); t.position.set(6.0, GROUND + 0.8, 13.8); t.castShadow = true; site.add(t);
     for (let i = 0; i < 4; i++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(rnd(0.5, 0.75), 1), C(i % 2 ? 0x8c5a68 : 0x6e4a52, 1)); b.position.set(6.0 + rnd(-0.4, 0.4), GROUND + 2.0 + rnd(0, 0.6), 13.8 + rnd(-0.4, 0.4)); b.castShadow = true; site.add(b); }
     colliders.push({ x0: 5.85, x1: 6.15, z0: 13.65, z1: 13.95, y0: GROUND, y1: 3, lvl: -1 }); }
-  // garden furniture on the terrace
+  // the patio behind the garage as it is now
+  { const from = colliders.length; ghClears.extras.push(createPatio({ box, M, C, colliders, group: site, ground: GROUND })); ghClears.colliders.push(...colliders.slice(from)); }
+  // dining table in the garden house
   const tf = new THREE.Group();
   box(-0.8, 0.8, 0.7, 0.74, -0.45, 0.45, C(0x7a6a58), -1, { parent: tf });
   for (const [x, z] of [[-0.7, -0.35], [0.7, -0.35], [-0.7, 0.35], [0.7, 0.35]]) box(x - 0.03, x + 0.03, 0, 0.7, z - 0.03, z + 0.03, M.black, -1, { parent: tf });
@@ -524,6 +529,7 @@ const _ex_tr = beginExtra();
   }
   tf.position.set(13.3, GROUND + 0.04, -3.6); site.add(tf);
   colliders.push({ x0: 12.4, x1: 14.2, z0: -4.7, z1: -2.5, y0: GROUND, y1: 1, lvl: -1 });
+  ghShows.extras.push(tf); ghShows.colliders.push(colliders.at(-1));
 endExtra(_ex_tr);
 
   // ---------------- surroundings: streets, lamp post
@@ -1493,13 +1499,16 @@ ui.extras.onchange = () => setExtras(ui.extras.checked);
 { // garden house controls
   const $ = id => document.getElementById(id), s = gardenHouse.state;
   const update = () => { s.visible = $('gh').checked; s.strip = $('ghStrip').checked; s.roof = $('ghRoof').value; s.left = $('ghLeft').value / 100; s.right = $('ghRight').value / 100; s.glass = $('ghGlass').value / 100;
-    $('ghBox').style.display = s.visible ? '' : 'none'; gardenHouse.apply(); clearForGardenHouse(); };
+    $('ghBox').style.display = s.visible ? '' : 'none'; gardenHouse.apply(); clearForGardenHouse();
+    document.querySelectorAll('[data-gh]').forEach(b => b.classList.toggle('on', (b.dataset.gh === '1') === s.visible)); };
+  document.querySelectorAll('[data-gh]').forEach(b => { b.onclick = () => { if ($('gh').checked !== (b.dataset.gh === '1')) $('gh').click();
+    if (mode === 'walk' && blocked(player.x, player.z, player.feet)) Object.assign(player, { x: 14.4, z: 0.6, feet: groundAt(14.4, 0.6, 0.1), vy: 0 }); }; });   // never end up inside a wall or table
   for (const id of ['gh', 'ghStrip', 'ghRoof', 'ghLeft', 'ghRight', 'ghGlass']) $(id).addEventListener('input', update);
   // the two roof panels share one free half: opening one closes the other
   const share = (a, b) => $(a).addEventListener('input', () => { if ($('ghRoof').value === 'panels') { $(b).value = Math.min($(b).value, 100 - $(a).value); update(); } });
   share('ghLeft', 'ghRight'); share('ghRight', 'ghLeft');
   $('ghRoof').addEventListener('input', () => { if ($('ghRoof').value === 'panels') { $('ghRight').value = Math.min($('ghRight').value, 100 - $('ghLeft').value); update(); } });
-  $('ghView').onclick = () => { if (mode !== 'orbit') setMode('orbit'); setShowLevel(3); orbit.target.copy(gardenHouse.centre); camera.position.set(16.2, 5.2, 7.6); };
+  $('ghView').onclick = e => { e.preventDefault(); if (mode !== 'orbit') setMode('orbit'); setShowLevel(3); orbit.target.copy(gardenHouse.centre); camera.position.set(16.2, 5.2, 7.6); };
   update();
 }
 // realistic graphics: off by default, remembered per browser

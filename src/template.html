@@ -55,7 +55,7 @@
   .walk-only { display: none; } body.walking .walk-only { display: block; } body.walking .orbit-only { display: none; }
   body.touch .desk-only { display: none !important; } body:not(.touch) .touch-only { display: none !important; }
   body:not(.walking) .walk-only { display: none !important; } body.walking .orbit-only { display: none !important; }
-  @media (max-width: 700px), (max-height: 500px) { #help, .lvl-title { display: none !important; } label.opt { font-size: 12px; margin: 4px 0; } }
+  @media (max-width: 700px), (max-height: 500px) { #help, .lvl-title:not(.keep) { display: none !important; } label.opt { font-size: 12px; margin: 4px 0; } }
 </style>
 </head>
 <body>
@@ -72,16 +72,16 @@
   <div class="levels">
     <button data-level="0">Ground</button><button data-level="1">First</button><button data-level="2">Attic</button><button data-level="3"><span class="orbit-only">All</span><span class="walk-only">Garden</span></button>
   </div>
-  <div id="sunrow"><input type="range" id="time" min="0" max="1435" step="5" value="600" aria-label="Time of day"><div><b id="clock">10:00</b> <input type="date" id="date" value="2026-06-21" aria-label="Date"></div><small id="suninfo"></small></div>
+  <div id="sunrow"><input type="range" id="time" min="0" max="1435" step="5" value="840" aria-label="Time of day"><div><b id="clock">14:00</b> <input type="date" id="date" value="2026-06-21" aria-label="Date"></div><small id="suninfo"></small></div>
   <label class="opt"><input type="checkbox" id="realistic"> Realistic graphics <span id="preparing">preparing…</span></label>
   <label class="opt"><input type="checkbox" id="extras" checked> Furniture, trees, car &amp; surroundings</label>
-  <label class="opt"><input type="checkbox" id="gh" checked> Garden house (design)</label>
+  <div class="lvl-title keep">Behind the garage <a href="#" id="ghView">view</a></div>
+  <div class="levels"><button data-gh="0">Current situation</button><button data-gh="1">Garden house</button><input type="checkbox" id="gh" checked hidden></div>
   <div id="ghBox">
-    <button id="ghView">View garden house</button>
     <label>Roof <select id="ghRoof"><option value="louvres">Louvres, tilt + slide</option><option value="panels">Insulated sliding panels</option></select></label>
-    <label>Roof left <input type="range" id="ghLeft" min="0" max="100" value="0"></label>
-    <label>Roof right <input type="range" id="ghRight" min="0" max="100" value="0"></label>
-    <label>Glass front <input type="range" id="ghGlass" min="0" max="100" value="0"></label>
+    <label>Roof left <input type="range" id="ghLeft" min="0" max="100" value="100"></label>
+    <label>Roof right <input type="range" id="ghRight" min="0" max="100" value="100"></label>
+    <label>Glass front <input type="range" id="ghGlass" min="0" max="100" value="100"></label>
     <label>Glass strip above 1.75 m <input type="checkbox" id="ghStrip" checked></label>
   </div>
   <label class="opt"><input type="checkbox" id="labels" checked> Room names &amp; plot dimensions</label>
